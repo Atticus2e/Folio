@@ -4,5 +4,14 @@ backups/
 .wrangler/
 .folio-api-url
 .dev.vars
+
+# screenshots and downloads produced locally
+artifacts/
+
+# local-only: the repo URL and the private half of the deploy key
 .git-remote
 .git-deploy-key
+
+# workspace metadata
+.freecode/
+.freecode-source-ready
