@@ -1,0 +1,17 @@
+{
+  "name": "Folio — one ledger for home and work",
+  "short_name": "Folio",
+  "description": "A planning ledger for a household and a small business, kept in this browser.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f3ec",
+  "theme_color": "#f4f3ec",
+  "icons": [
+    {
+      "src": "/mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

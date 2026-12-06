@@ -1,0 +1,18 @@
+{
+  "appId": "app.folio.ledger",
+  "appName": "Folio",
+  "webDir": "dist",
+  "backgroundColor": "#f4f3ec",
+  "ios": {
+    "contentInset": "always",
+    "scheme": "Folio",
+    "limitsNavigationsToAppBoundDomains": true
+  },
+  "android": {
+    "backgroundColor": "#f4f3ec",
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
