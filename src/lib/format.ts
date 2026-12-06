@@ -25,6 +25,11 @@ const ZERO_DECIMAL = new Set(['JPY'])
 let active: CurrencyDef = CURRENCIES[0]
 let hideCents = false
 
+/** Anything that is not a finite number is treated as zero. */
+function safe(value: number) {
+  return Number.isFinite(value) ? value : 0
+}
+
 export function configureMoney(code: string, hide: boolean) {
   active = CURRENCIES.find((c) => c.code === code) ?? CURRENCIES[0]
   hideCents = hide
@@ -56,7 +61,8 @@ function decimals(cents?: boolean) {
   return cents && !hideCents ? 2 : 0
 }
 
-export function money(value: number, opts: { cents?: boolean; sign?: boolean } = {}) {
+export function money(raw: number, opts: { cents?: boolean; sign?: boolean } = {}) {
+  const value = safe(raw)
   const { cents = false, sign = false } = opts
   const places = decimals(cents)
   let text: string
@@ -75,7 +81,8 @@ export function money(value: number, opts: { cents?: boolean; sign?: boolean } =
   return value < 0 ? `−${text}` : text
 }
 
-export function smartMoney(value: number) {
+export function smartMoney(raw: number) {
+  const value = safe(raw)
   const hasCents = Math.round(Math.abs(value) * 100) % 100 !== 0
   return money(value, { cents: hasCents })
 }

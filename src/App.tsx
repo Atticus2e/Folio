@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Masthead, type Tab } from '@/components/Masthead'
 import { TabBar } from '@/components/TabBar'
 import { MonthView } from '@/views/MonthView'
@@ -49,7 +49,20 @@ function App({
   })
   const { book } = store
   const business = account.kind === 'business'
-  const [tab, setTab] = useState<Tab>(business ? 'business' : 'plain')
+  const [tab, setTab] = useState<Tab>(() => {
+    // Restore the tab from the address, so a reload or the back button lands
+    // where the reader was. Anything unknown falls back to the first view.
+    const fromHash = window.location.hash.replace(/^#\/?/, '') as Tab
+    const known: Tab[] = ['business', 'plain', 'ledger', 'ahead', 'goals', 'settings']
+    return known.includes(fromHash) ? fromHash : business ? 'business' : 'plain'
+  })
+
+  function goTab(next: Tab) {
+    setTab(next)
+    if (window.location.hash !== `#/${next}`) {
+      window.history.pushState(null, '', `#/${next}`)
+    }
+  }
   // the two "this month" views are the same slot for different account kinds
   const view: Tab = business
     ? tab === 'plain'
@@ -60,18 +73,31 @@ function App({
       : tab
   const [entryOpen, setEntryOpen] = useState(false)
   const [editing, setEditing] = useState<Entry | null>(null)
+  // A date tapped in the ledger should land in the form, not be discarded.
+  const [entryDate, setEntryDate] = useState<string | undefined>(undefined)
 
   configureMoney(settings.currency, settings.hideCents)
+
+  useEffect(() => {
+    const onPop = () => {
+      const next = window.location.hash.replace(/^#\/?/, '') as Tab
+      const known: Tab[] = ['business', 'plain', 'ledger', 'ahead', 'goals', 'settings']
+      if (known.includes(next)) setTab(next)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
   const label = accountLabel(account, 'Our household')
 
   function openNew(date?: string) {
-    void date
+    setEntryDate(date)
     setEditing(null)
     setEntryOpen(true)
   }
 
   function openEdit(entry: Entry) {
+    setEntryDate(undefined)
     setEditing(entry)
     setEntryOpen(true)
   }
@@ -87,7 +113,7 @@ function App({
       <Masthead
         book={book}
         tab={view}
-        onTab={setTab}
+        onTab={goTab}
         onNew={() => openNew()}
         household={label}
         business={business ? account.business?.name || label : null}
@@ -112,7 +138,7 @@ function App({
             businessName={account.business?.name || label}
             targetMargin={account.business?.targetMargin ?? 20}
             onOpenEntry={() => openNew()}
-            onGoAhead={() => setTab('ahead')}
+            onGoAhead={() => goTab('ahead')}
             onBudgets={store.setBudgets}
           />
         )}
@@ -120,8 +146,8 @@ function App({
           <MonthView
             book={book}
             onOpenEntry={() => openNew()}
-            onGoAhead={() => setTab('ahead')}
-            onGoGoals={() => setTab('goals')}
+            onGoAhead={() => goTab('ahead')}
+            onGoGoals={() => goTab('goals')}
             onBudgets={store.setBudgets}
           />
         )}
@@ -182,7 +208,7 @@ function App({
             <span>Planning month · {monthLabel(currentMonth())}</span>
             <button
               type="button"
-              onClick={() => setTab('settings')}
+              onClick={() => goTab('settings')}
               className="focusable rounded-[2px] py-1 text-faint underline decoration-hair underline-offset-4 hover:text-ink hover:decoration-ink/30"
             >
               Settings & data
@@ -191,12 +217,13 @@ function App({
         </div>
       </footer>
 
-      <TabBar tab={view} onTab={setTab} kind={account.kind} />
+      <TabBar tab={view} onTab={goTab} kind={account.kind} />
 
       <EntryDialog
         open={entryOpen}
         onOpenChange={setEntryOpen}
         initial={editing}
+        defaultDate={entryDate}
         business={business}
         accountId={account.id}
         onSave={(entry) => {

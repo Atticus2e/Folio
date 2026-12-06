@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { AlertTriangle, Building2, Check, Cloud, Download, Home, LogOut, Moon, Sun, Upload } from 'lucide-react'
+import { AlertTriangle, Building2, Check, Cloud, Download, Home, LogOut, Moon, Sun, Table2, Upload } from 'lucide-react'
 import { Field, Input, SectionHead, Select } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -9,6 +9,7 @@ import { money, monthLabel, summaryFor, todayISO } from '@/lib/finance'
 import { BRAND } from '@/lib/brand'
 import { downloadBackup, parseBackup } from '@/lib/backup'
 import { looksLikeSampleBook } from '@/lib/finance'
+import { downloadCsv } from '@/lib/csv'
 import { api, ApiError } from '@/lib/api'
 import type { Book } from '@/lib/types'
 import {
@@ -334,6 +335,20 @@ export function SettingsView({
               action={
                 <Button variant="outline" className="shrink-0" onClick={() => setConfirmReset('book')}>
                   Clear book
+                </Button>
+              }
+            />
+            <Row
+              title="Spreadsheet (CSV)"
+              body={`Opens in Excel, Numbers or Sheets. ${book.entries.length} lines, one row each.`}
+              action={
+                <Button
+                  variant="outline"
+                  className="shrink-0 gap-1.5"
+                  onClick={() => downloadCsv(book, account.business?.name ?? account.name)}
+                >
+                  <Table2 className="size-3.5" />
+                  CSV
                 </Button>
               }
             />

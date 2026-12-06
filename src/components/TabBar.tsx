@@ -3,6 +3,14 @@ import type { Account } from '@/lib/accounts'
 import type { Tab } from '@/components/Masthead'
 
 /**
+ * Updates the address without adding a history entry per keystroke.
+ * `popstate` is handled in App, so the phone back gesture walks the tabs.
+ */
+export function tabHash(tab: Tab) {
+  return `#/${tab}`
+}
+
+/**
  * The phone tab bar. Five flat destinations, thumb-reachable, with the active
  * one marked by a pine tick above the icon rather than by colour alone.
  */

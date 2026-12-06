@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Search, SlidersHorizontal } from 'lucide-react'
+import { Plus, Search, SlidersHorizontal } from 'lucide-react'
 import {
   EXPENSE_CATEGORIES,
   INCOME_CATEGORIES,
@@ -10,6 +10,7 @@ import {
   smartSigned,
   monthLabel,
   monthLines,
+  dateInMonth,
   monthOf,
   summaryFor,
   todayISO,
@@ -37,6 +38,7 @@ export function LedgerView({
   const [showRecurring, setShowRecurring] = useState(true)
 
   const s = summaryFor(book, month)
+  const filtered = query.trim() !== '' || type !== 'all' || category !== 'all'
 
   const rows = useMemo(() => {
     const base = monthLines(book, month)
@@ -72,7 +74,13 @@ export function LedgerView({
             {business ? 'Revenue, cost of sales and running costs.' : 'Every line, in order.'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {s.income !== 0 || s.spent !== 0 ? (
+            <p className="mr-1 text-[11.5px] text-faint">
+              <span className="num text-pine">{smartMoney(s.income)}</span> in ·{' '}
+              <span className="num text-ink">{smartMoney(s.spent + s.upcoming)}</span> out
+            </p>
+          ) : null}
           <Select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month" className="w-[150px]">
             {monthOptions.map((m) => (
               <option key={m} value={m}>
@@ -80,6 +88,14 @@ export function LedgerView({
               </option>
             ))}
           </Select>
+          <button
+            type="button"
+            onClick={() => onNew(todayISO())}
+            className="focusable flex h-9 items-center gap-1.5 rounded-[3px] bg-pine px-3 text-[12px] text-primary-foreground hover:bg-pine-soft"
+          >
+            <Plus className="size-3.5" />
+            Add today
+          </button>
         </div>
       </div>
 
@@ -137,16 +153,39 @@ export function LedgerView({
           <div className="mt-6">
             {groups.length === 0 ? (
               <div className="rounded-[3px] border border-dashed border-hair px-5 py-10">
-                <p className="font-display text-[17px]">No lines match that filter.</p>
-                <p className="mt-1 text-[13px] text-muted-foreground">
-                  Try a different month, clear the search, or write the first line for {monthLabel(month)}.
-                </p>
-                <button
-                  onClick={() => onNew(`${month}-15`)}
-                  className="mt-3 text-[12.5px] text-pine underline decoration-pine/30 underline-offset-4 hover:decoration-pine"
-                >
-                  Write a line for {monthLabel(month)}
-                </button>
+                {filtered ? (
+                  <>
+                    <p className="font-display text-[17px]">No lines match that filter.</p>
+                    <p className="mt-1 text-[13px] text-muted-foreground">
+                      Clear the search or the category to see everything again.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery('')
+                        setType('all')
+                        setCategory('all')
+                      }}
+                      className="focusable mt-3 text-[12.5px] text-pine underline decoration-pine/30 underline-offset-4 hover:decoration-pine"
+                    >
+                      Clear filters
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-display text-[17px]">Nothing written in {monthLabel(month)} yet.</p>
+                    <p className="mt-1 text-[13px] text-muted-foreground">
+                      A line is one purchase, bill or payment — the book builds itself from these.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => onNew(dateInMonth(month, 1))}
+                      className="focusable mt-3 text-[12.5px] text-pine underline decoration-pine/30 underline-offset-4 hover:decoration-pine"
+                    >
+                      Write the first line
+                    </button>
+                  </>
+                )}
               </div>
             ) : (
               groups.map(([key, dayRows]) => {

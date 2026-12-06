@@ -33,6 +33,8 @@ export function MonthView({
   const recent = lines.filter((l) => l.type !== 'income' ? l.date < today : l.date < today).slice(-6).reverse()
   const leftToSpend = s.income - s.spent - s.upcoming - s.savings
 
+  // A brand-new book: no lines, no rules, no goals.
+  const started = book.entries.length > 0 || book.recurring.length > 0
   const activeGoals = book.goals.slice(0, 3)
   const [budgetOpen, setBudgetOpen] = useState(false)
 
@@ -41,10 +43,16 @@ export function MonthView({
       {/* headline band */}
       <section className="settle-2 grid gap-8 border-b border-hair py-7 lg:grid-cols-[1.15fr_1fr]">
         <div>
-          <p className="text-[12.5px] text-ink-soft">
-            You have <span className="font-medium text-ink">{money(leftToSpend)}</span> left to
-            spend or set aside in {monthLabel(month).split(' ')[0]}.
-          </p>
+          {started ? (
+            <p className="text-[12.5px] text-ink-soft">
+              You have <span className="font-medium text-ink">{money(leftToSpend)}</span> left to
+              spend or set aside in {monthLabel(month).split(' ')[0]}.
+            </p>
+          ) : (
+            <p className="text-[12.5px] text-ink-soft">
+              Nothing written yet. Add your first line to see the month take shape.
+            </p>
+          )}
           <div className="mt-2 flex flex-wrap items-end gap-x-3 gap-y-1">
             <span className="hero-figure font-display leading-[0.95] font-medium tracking-[-0.035em] text-ink">
               {money(balance)}
