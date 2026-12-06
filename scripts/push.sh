@@ -15,7 +15,11 @@ if [ -z "$REMOTE" ]; then
   exit 1
 fi
 
-export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/folio_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+# The key lives inside the project (gitignored) because the sandbox home
+# directory can be reset between sessions, which would lose ~/.ssh.
+KEY="$PWD/.keys/folio_deploy"
+[ -f "$KEY" ] || KEY="$HOME/.ssh/folio_deploy"
+export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
 
 git config user.email >/dev/null 2>&1 || git config user.email "folio@workspace"
 git config user.name >/dev/null 2>&1 || git config user.name "Folio workspace"

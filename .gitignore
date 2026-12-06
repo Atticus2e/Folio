@@ -15,3 +15,6 @@ artifacts/
 # workspace metadata
 .freecode/
 .freecode-source-ready
+
+# the deploy key lives in the project so it survives a sandbox reset
+.keys/
