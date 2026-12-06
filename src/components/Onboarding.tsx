@@ -558,7 +558,7 @@ export function Onboarding({
               />
               <h2 className="mt-2 font-display text-[24px] leading-tight text-ink">Ready to open</h2>
               <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-soft">
-                Two sample months are filled in for you.
+                It opens empty, ready for your first line.
               </p>
 
               <dl className="mt-4 divide-y divide-hair rounded-[4px] border border-hair">

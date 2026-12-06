@@ -308,7 +308,47 @@ export function goalStatus(goal: Goal) {
   }
 }
 
-/* ---------- seed ---------- */
+/* ---------- a new book ---------- */
+
+/**
+ * A brand-new account starts with nothing in it.
+ *
+ * Seeding sample figures into every account was confusing: a real ledger opened
+ * showing somebody else's groceries. Samples are still available, but only when
+ * asked for, from Settings.
+ */
+export function emptyBook(): Book {
+  return {
+    version: 1,
+    openingMonth: currentMonth(),
+    openingBalance: 0,
+    entries: [],
+    budgets: {},
+    recurring: [],
+    goals: [],
+    incomeFlex: 0,
+  }
+}
+
+/**
+ * True when the lines are still the untouched sample figures.
+ *
+ * Dates are ignored because the samples are built relative to today; only the
+ * descriptions, amounts, categories and types are compared, as a multiset.
+ * This is used for a hint, never to delete anything on its own.
+ */
+export function looksLikeSampleBook(book: Book): boolean {
+  if (book.entries.length === 0) return false
+  const fingerprint = (b: Book) =>
+    b.entries
+      .map((e) => `${e.type}|${e.category}|${e.amount.toFixed(2)}|${e.description}`)
+      .sort()
+      .join('\n')
+  const mine = fingerprint(book)
+  return mine === fingerprint(seedBook()) || mine === fingerprint(seedBusinessBook())
+}
+
+/* ---------- sample books ---------- */
 
 export function seedBook(): Book {
   const now = currentMonth()

@@ -73,12 +73,14 @@ export function GoogleButton({
   disabled?: boolean
 }) {
   const holder = useRef<HTMLDivElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'off' | 'failed' | 'blocked'>(
     'loading',
   )
 
   useEffect(() => {
     let cancelled = false
+    const cleanups: Array<() => void> = []
 
     async function mount() {
       const clientId = await googleClientId()
@@ -112,15 +114,34 @@ export function GoogleButton({
         setState('failed')
         return
       }
-      node.innerHTML = ''
-      google.accounts.id.renderButton(node, {
-        type: 'standard',
-        theme: 'outline',
-        size: 'large',
-        text: 'continue_with',
-        shape: 'rectangular',
-        width: 340,
+      // Google draws its own iframe at a pixel width we must supply, and it will
+      // not shrink to fit. A number larger than the card leaves the button
+      // hanging off one side, which reads as an off-centre button, so measure
+      // the slot and redraw when it changes.
+      let drawnWidth = 0
+      function draw() {
+        const slot = Math.floor(frame.current?.clientWidth ?? 0)
+        if (slot < 200) return
+        const w = Math.min(slot, 400)
+        if (Math.abs(w - drawnWidth) < 8) return
+        drawnWidth = w
+        node!.innerHTML = ''
+        google!.accounts.id.renderButton(node!, {
+          type: 'standard',
+          theme: 'outline',
+          size: 'large',
+          text: 'continue_with',
+          shape: 'rectangular',
+          width: w,
+        })
+      }
+      draw()
+
+      const observer = new ResizeObserver(() => {
+        if (!cancelled) draw()
       })
+      if (frame.current) observer.observe(frame.current)
+      cleanups.push(() => observer.disconnect())
 
       // renderButton returns nothing and silently draws nothing when the origin
       // is not an authorised JavaScript origin for this client ID. An empty
@@ -138,6 +159,7 @@ export function GoogleButton({
     if (!disabled) void mount()
     return () => {
       cancelled = true
+      for (const stop of cleanups) stop()
     }
   }, [onCredential, disabled])
 
@@ -155,11 +177,11 @@ export function GoogleButton({
           : 'Loading Google sign-in…'
 
   return (
-    <div>
+    <div ref={frame} className="w-full">
       {/* Always present so renderButton has a real node to draw into. */}
       <div
         ref={holder}
-        className={state === 'ready' ? 'flex min-h-10 justify-center [&>div]:w-full' : ''}
+        className={state === 'ready' ? 'flex min-h-10 w-full justify-center' : ''}
       />
 
       {fallback && (

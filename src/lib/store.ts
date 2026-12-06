@@ -12,7 +12,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Book, Entry, Goal, Recurring } from './types'
-import { seedBook, seedBusinessBook, uid } from './finance'
+import { emptyBook, seedBook, seedBusinessBook, uid } from './finance'
 import type { AccountKind } from './accounts'
 import { api, ApiError, type BookConflict } from './api'
 
@@ -27,8 +27,12 @@ interface Cache {
   dirty: boolean
 }
 
-function freshBook(kind: AccountKind): Book {
-  return kind === 'business' ? seedBusinessBook() : seedBook()
+/**
+ * A new book is deliberately empty. Sample figures are opt-in from Settings, so
+ * nobody opens their own ledger and sees someone else's groceries.
+ */
+function freshBook(): Book {
+  return emptyBook()
 }
 
 function readCache(accountId: string, kind: AccountKind): Cache {
@@ -47,7 +51,7 @@ function readCache(accountId: string, kind: AccountKind): Cache {
   } catch {
     /* fall through to a fresh book */
   }
-  return { book: freshBook(kind), revision: 0, dirty: false }
+  return { book: freshBook(), revision: 0, dirty: false }
 }
 
 function writeCache(accountId: string, cache: Cache) {
@@ -75,6 +79,15 @@ export function useCloudBook({
   const [edition, setEdition] = useState(0)
   const revision = useRef(cache.revision)
   const dirty = useRef(cache.dirty)
+  // The newest book, readable synchronously. `flush` used to close over the
+  // render's `cache.book`, so a destructive action followed immediately by a
+  // save pushed the OLD book — resetting appeared to do nothing.
+  const latest = useRef<Book>(cache.book)
+  /** Keeps the readable copy in step whenever the cached state is replaced. */
+  const setCacheSafe = useCallback((next: Cache) => {
+    latest.current = next.book
+    setCache(next)
+  }, [])
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const busy = useRef(false)
   const mounted = useRef(true)
@@ -108,7 +121,7 @@ export function useCloudBook({
           if (cancelled) return
           revision.current = pushed.revision
           dirty.current = false
-          setCache({ book: local.book, revision: pushed.revision, dirty: false })
+          setCacheSafe({ book: local.book, revision: pushed.revision, dirty: false })
           persistLocal(local.book, pushed.revision, false)
           setStatus('synced')
           return
@@ -121,7 +134,7 @@ export function useCloudBook({
             if (cancelled) return
             revision.current = pushed.revision
             dirty.current = false
-            setCache({ book: local.book, revision: pushed.revision, dirty: false })
+            setCacheSafe({ book: local.book, revision: pushed.revision, dirty: false })
             persistLocal(local.book, pushed.revision, false)
             setStatus('synced')
           } catch (error) {
@@ -144,7 +157,7 @@ export function useCloudBook({
 
         revision.current = remote.revision
         dirty.current = false
-        setCache({ book: remote.book, revision: remote.revision, dirty: false })
+        setCacheSafe({ book: remote.book, revision: remote.revision, dirty: false })
         persistLocal(remote.book, remote.revision, false)
         setStatus('synced')
       } catch (error) {
@@ -220,6 +233,7 @@ export function useCloudBook({
     (fn: (b: Book) => Book) => {
       setCache((current) => {
         const next = fn(current.book)
+        latest.current = next
         queueMicrotask(() => schedule(next))
         return { book: next, revision: current.revision, dirty: true }
       })
@@ -230,9 +244,8 @@ export function useCloudBook({
   /** Saves immediately, for destructive actions that should not be lost. */
   const flush = useCallback(async () => {
     if (timer.current) clearTimeout(timer.current)
-    const latest = cache.book
-    await push(latest)
-  }, [cache.book, push])
+    await push(latest.current)
+  }, [push])
 
   const resolveConflict = useCallback(
     async (choice: 'mine' | 'theirs') => {
@@ -242,7 +255,7 @@ export function useCloudBook({
       if (choice === 'theirs' && pending.book) {
         revision.current = pending.revision
         dirty.current = false
-        setCache({ book: pending.book, revision: pending.revision, dirty: false })
+        setCacheSafe({ book: pending.book, revision: pending.revision, dirty: false })
         persistLocal(pending.book, pending.revision, false)
         setStatus('synced')
         return
@@ -293,8 +306,15 @@ export function useCloudBook({
       })),
     [update],
   )
-  const reset = useCallback(() => {
-    update(() => freshBook(kind))
+  /** Replaces the book with an empty one. */
+  const resetToEmpty = useCallback(() => {
+    update(() => freshBook())
+    setTimeout(() => void flush(), 0)
+  }, [update, flush])
+
+  /** Replaces the book with the sample figures, only when asked for. */
+  const loadSample = useCallback(() => {
+    update(() => (kind === 'business' ? seedBusinessBook() : seedBook()))
     setTimeout(() => void flush(), 0)
   }, [kind, update, flush])
 
@@ -318,7 +338,8 @@ export function useCloudBook({
     setBudgets,
     setFlex,
     setEntryCogs,
-    reset,
+    resetToEmpty,
+    loadSample,
   }
 }
 

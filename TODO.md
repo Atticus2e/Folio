@@ -41,6 +41,12 @@ Last updated: 2026-12-04. Tick items off in place; move finished work to **Done*
 - [ ] Pin `database_id` in `wrangler.jsonc` from the dashboard (D1 → `folio-db`).
 - [ ] Rewrite the privacy policy and store data-safety answers for a server app.
 
+## 1c. Samples are opt-in (2026-12)
+- [x] New accounts open empty (`emptyBook`), not seeded.
+- [x] Settings has separate "Clear book" and "Load samples" actions.
+- [x] Existing accounts that still hold the untouched samples get a hint.
+- [ ] The owner's live account still has the samples; "Clear book" removes them.
+
 ## 2b. Verification still owed
 - [ ] Phone width (375px): onboarding, business dashboard, ledger, plans,
       settings account section, masthead account menu, entry dialog.

@@ -44,6 +44,42 @@ why a deploy has to look it up by name. Pinning the id makes deploys
 deterministic and, more importantly, makes it impossible to bind a *different*
 database by accident. Copy it from the dashboard once and it lives in the file.
 
+### Pushing from this workspace (set up once)
+
+This workspace is a git repository. To let an assistant push changes straight to
+your GitHub repo — no more download-and-upload:
+
+1. GitHub repo → **Settings** → **Deploy keys** → **Add deploy key**.
+2. Paste the public key in `.git-deploy-key.pub`, tick **Allow write access**.
+3. Put the repo's SSH URL in a file called `.git-remote`, e.g.
+   `git@github.com:your-name/folio.git`.
+4. Run `bun run push`. Later changes are a single push; Cloudflare rebuilds.
+
+The private half of the key stays on this machine (gitignored). A deploy key is
+limited to one repository and can be revoked from the same settings page.
+
+### Uploading without Git (zip route)
+
+GitHub does not unpack archives. A `.zip` committed to a repo stays a zip, and
+the build fails because there is no `package.json` at the root. Unzip first:
+
+1. Download the project and **extract it on your computer** (right-click →
+   Extract All on Windows; double-click on macOS).
+2. On GitHub: **New repository** → name it `folio` → Private → **Create**.
+3. On the empty repo page choose **uploading an existing file**.
+4. Open the extracted folder, select everything **except** `android/` and `ios/`,
+   and drag it into the browser. Folders keep their structure.
+5. Commit. Repeat **Add file → Upload files** with `android/` and `ios/` if you
+   want the phone projects in the repo — they are not needed to deploy.
+
+Limits and traps:
+
+- 100 files per upload; a repo accepts as many uploads as you like.
+- Never upload `node_modules/` (thousands of files) or `dist/` (rebuilt anyway).
+  The downloaded zip already leaves them out.
+- `.gitignore` and `.node-version` are hidden files. Enable "show hidden files"
+  in your file browser, or the selection will silently skip them.
+
 ### The one-command route
 
 `bun run publish` builds and deploys from a terminal already logged in with

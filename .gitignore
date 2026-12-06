@@ -1,0 +1,8 @@
+node_modules/
+dist/
+backups/
+.wrangler/
+.folio-api-url
+.dev.vars
+.git-remote
+.git-deploy-key

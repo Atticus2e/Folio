@@ -157,13 +157,14 @@ function App({
             onCurrency={(currency) => onChange({ currency })}
             onSyncNow={store.flush}
             onDeleteAccount={onDeleteAccount}
-            onResetBook={store.reset}
+            onResetBook={store.resetToEmpty}
+            onLoadSample={store.loadSample}
             onRestore={(restored, restoredSettings) => {
               store.update(() => restored)
               if (restoredSettings) onChange(restoredSettings)
             }}
             onResetAll={() => {
-              store.reset()
+              store.resetToEmpty()
               onResetAll()
             }}
           />

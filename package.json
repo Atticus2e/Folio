@@ -20,7 +20,8 @@
     "data:export": "node scripts/export-data.mjs",
     "data:export:local": "node scripts/export-data.mjs --local",
     "build:ci": "bun run build",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "push": "sh scripts/push.sh"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

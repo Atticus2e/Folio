@@ -132,3 +132,27 @@
   manager in CI works.
 - `database_id` is still absent from `wrangler.jsonc`; pin it from the dashboard
   to make deploys deterministic.
+
+## Google button width (2026-12)
+- `google.accounts.id.renderButton` draws an iframe at a **pixel** width we pass,
+  and it will not shrink. A hardcoded 340 overflowed the card (324 at 390px
+  viewport) and looked off-centre. The component now measures `frame.current`
+  and redraws on `ResizeObserver`, capped at 400px.
+- Verified: button and slot edges match at 360/390/768/1200px.
+- The preview checker blocks `accounts.google.com`, so the fallback button (which
+  is `w-full`, same as "Create an account") is what appears there. In a real
+  browser the real button loads; it just logs a 403 because localhost is not an
+  authorised JS origin.
+
+## New books start empty (2026-12)
+- `emptyBook()` in `src/lib/finance.ts` is what a new account gets. Sample data
+  used to be seeded into every account and uploaded on first sync, so real users
+  opened their own ledger and saw the demo groceries.
+- Samples are opt-in: Settings → "Fill with sample figures" (`store.loadSample`).
+  Clearing is a separate row (`store.resetToEmpty`) so the two cannot be confused.
+- `looksLikeSampleBook()` compares descriptions/amounts/categories as a multiset
+  and is used ONLY for a hint in Settings, never to delete anything.
+- **Bug fixed:** `flush` closed over the render's `cache.book`, so an action that
+  replaced the whole book (reset, load samples, restore) queued the OLD book and
+  the save overwrote the new one. `latest` ref now holds the newest book and every
+  `setCache` goes through `setCacheSafe`.

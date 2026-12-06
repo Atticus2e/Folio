@@ -8,6 +8,7 @@ import { THEMES, type Settings, type ThemeId } from '@/lib/settings'
 import { money, monthLabel, summaryFor, todayISO } from '@/lib/finance'
 import { BRAND } from '@/lib/brand'
 import { downloadBackup, parseBackup } from '@/lib/backup'
+import { looksLikeSampleBook } from '@/lib/finance'
 import { api, ApiError } from '@/lib/api'
 import type { Book } from '@/lib/types'
 import {
@@ -30,6 +31,7 @@ export function SettingsView({
   onSignOut,
   onCurrency,
   onResetBook,
+  onLoadSample,
   onResetAll,
   onRestore,
   onSyncNow,
@@ -45,13 +47,17 @@ export function SettingsView({
   onSignOut: () => void
   onCurrency: (code: string) => void
   onResetBook: () => void
+  onLoadSample: () => void
   onResetAll: () => void
   onRestore: (book: Book, settings?: Settings) => void
   onSyncNow: () => Promise<void>
   /** Permanently removes the account and its book from the server. */
   onDeleteAccount: (password?: string) => Promise<void>
 }) {
-  const [confirmReset, setConfirmReset] = useState<'book' | 'all' | null>(null)
+  const [confirmReset, setConfirmReset] = useState<'book' | 'sample' | 'all' | null>(null)
+  // A hint only: an account created before samples became opt-in still holds
+  // them, and the owner deserves to be told rather than guess.
+  const sampleOnly = looksLikeSampleBook(book)
   const [restoreNote, setRestoreNote] = useState<{ ok: boolean; text: string } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const [household, setHousehold] = useState(settings.household)
@@ -275,6 +281,15 @@ export function SettingsView({
 
         <section>
           <SectionHead title="Your data" note="saved online, with a copy here" />
+          {sampleOnly && (
+            <p
+              role="status"
+              className="mt-2 rounded-[4px] border border-hair bg-card px-3 py-2.5 text-[11.5px] leading-snug text-ink-soft"
+            >
+              These figures look like the example ones. Nothing here is yours yet — use{' '}
+              <span className="text-ink">Clear book</span> below to start from nothing.
+            </p>
+          )}
           <div className="panel mt-3 flex flex-col divide-y divide-hair rounded-[3px] border border-hair bg-card">
             <Row
               title="Export everything"
@@ -314,11 +329,20 @@ export function SettingsView({
               }
             />
             <Row
-              title="Reset the sample book"
-              body="Your written lines are replaced with the sample household."
+              title="Start the book over"
+              body="Removes every line, budget, rule and goal. The account stays."
               action={
                 <Button variant="outline" className="shrink-0" onClick={() => setConfirmReset('book')}>
-                  Reset book
+                  Clear book
+                </Button>
+              }
+            />
+            <Row
+              title="Fill with sample figures"
+              body="Two example months, to see how the views read. Replaces what is here."
+              action={
+                <Button variant="outline" className="shrink-0" onClick={() => setConfirmReset('sample')}>
+                  Load samples
                 </Button>
               }
             />
@@ -461,25 +485,38 @@ export function SettingsView({
         <DialogContent className="panel-dialog max-w-[420px] gap-0 overflow-hidden rounded-[6px] border border-hair bg-card p-0 ring-0">
           <DialogHeader className="border-b border-hair px-5 pb-3.5 pt-4">
             <DialogTitle className="font-display text-[21px] font-medium">
-              {confirmReset === 'all' ? 'Reset everything?' : 'Reset the sample book?'}
+              {confirmReset === 'all'
+                ? 'Reset everything?'
+                : confirmReset === 'sample'
+                  ? 'Replace this book with sample figures?'
+                  : 'Clear this book?'}
             </DialogTitle>
             <DialogDescription>
               {confirmReset === 'all'
-                ? 'The book returns to the sample household, and appearance and currency return to their defaults. This cannot be undone.'
-                : 'Your written lines, recurring rules, goals and budgets are replaced with the sample household. This cannot be undone.'}
+                ? 'The book is emptied, and appearance and currency return to their defaults. This cannot be undone.'
+                : confirmReset === 'sample'
+                  ? 'Every line, rule, goal and budget here is replaced by the example figures. This cannot be undone.'
+                  : 'Every line, rule, goal and budget here is removed. Your account and settings stay. This cannot be undone.'}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="m-0 flex items-center justify-end gap-2 border-t border-hair bg-paper px-5 py-3 sm:flex-row">
-            <Button variant="ghost" onClick={() => setConfirmReset(null)}>Keep my book</Button>
+            <Button variant="ghost" onClick={() => setConfirmReset(null)}>
+              {confirmReset === 'book' ? 'Keep my book' : 'Cancel'}
+            </Button>
             <Button
               className="bg-brick text-white hover:bg-brick/85"
               onClick={() => {
                 if (confirmReset === 'all') onResetAll()
+                else if (confirmReset === 'sample') onLoadSample()
                 else onResetBook()
                 setConfirmReset(null)
               }}
             >
-              {confirmReset === 'all' ? 'Reset everything' : 'Reset book'}
+              {confirmReset === 'all'
+                ? 'Reset everything'
+                : confirmReset === 'sample'
+                  ? 'Load samples'
+                  : 'Clear book'}
             </Button>
           </DialogFooter>
         </DialogContent>
