@@ -65,6 +65,16 @@ function loadScript(): Promise<void> {
   })
 }
 
+/**
+ * True inside the Capacitor shell (iOS/Android) and false in a browser.
+ * Written defensively: `window.Capacitor` only exists once the native bridge
+ * has injected it.
+ */
+export function isNativeShell(): boolean {
+  const cap = (window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+  return Boolean(cap?.isNativePlatform?.())
+}
+
 export function GoogleButton({
   onCredential,
   disabled,
@@ -74,7 +84,8 @@ export function GoogleButton({
 }) {
   const holder = useRef<HTMLDivElement>(null)
   const frame = useRef<HTMLDivElement>(null)
-  const [state, setState] = useState<'loading' | 'ready' | 'off' | 'failed' | 'blocked'>(
+  const native = isNativeShell()
+  const [state, setState] = useState<'loading' | 'ready' | 'off' | 'failed' | 'blocked' | 'native'>(
     'loading',
   )
 
@@ -83,6 +94,12 @@ export function GoogleButton({
     const cleanups: Array<() => void> = []
 
     async function mount() {
+      // Google's script rejects a capacitor:// or file:// origin outright, so
+      // there is nothing to draw. Say why rather than showing a dead button.
+      if (native) {
+        setState('native')
+        return
+      }
       const clientId = await googleClientId()
       if (cancelled) return
       if (!clientId) {
@@ -161,7 +178,7 @@ export function GoogleButton({
       cancelled = true
       for (const stop of cleanups) stop()
     }
-  }, [onCredential, disabled])
+  }, [onCredential, disabled, native])
 
   // The container must exist BEFORE renderButton runs, so it is always mounted.
   // Google draws into it in place; the fallback sits underneath.
@@ -174,7 +191,9 @@ export function GoogleButton({
         ? 'Google sign-in could not be reached. Use email below.'
         : state === 'blocked'
           ? 'Google sign-in is not allowed from this address yet. Use email below.'
-          : 'Loading Google sign-in…'
+          : state === 'native'
+            ? 'Google sign-in is not available in the phone app yet. Sign in with email below.'
+            : 'Loading Google sign-in…'
 
   return (
     <div ref={frame} className="w-full">
