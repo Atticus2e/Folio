@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Masthead, type Tab } from '@/components/Masthead'
 import { TabBar } from '@/components/TabBar'
+import { InstallHint } from '@/components/InstallHint'
 import { MonthView } from '@/views/MonthView'
 import { BusinessView } from '@/views/BusinessView'
 import { LedgerView } from '@/views/LedgerView'
@@ -130,6 +131,8 @@ function App({
           onKeepTheirs={() => void store.resolveConflict('theirs')}
         />
       )}
+
+      <InstallHint />
 
       <main className="pb-2 sm:pb-0">
         {view === 'business' && business && (

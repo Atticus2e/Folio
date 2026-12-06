@@ -1,17 +1,63 @@
 {
-  "name": "Folio — one ledger for home and work",
+  "name": "Folio \u2014 one ledger for home and work",
   "short_name": "Folio",
-  "description": "A planning ledger for a household and a small business, kept in this browser.",
+  "description": "A planning ledger for a household and a small business: income, costs, budgets and the months ahead.",
+  "id": "/",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
   "background_color": "#f4f3ec",
-  "theme_color": "#f4f3ec",
+  "theme_color": "#26473c",
+  "categories": [
+    "finance",
+    "productivity"
+  ],
   "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "/mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "The ledger",
+      "short_name": "Ledger",
+      "url": "/#/ledger"
+    },
+    {
+      "name": "This month",
+      "short_name": "Month",
+      "url": "/#/plain"
+    },
+    {
+      "name": "The year ahead",
+      "short_name": "Ahead",
+      "url": "/#/ahead"
     }
   ]
 }

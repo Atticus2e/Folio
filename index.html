@@ -8,6 +8,8 @@
     />
     <meta name="theme-color" content="#f4f3ec" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Folio" />
     <meta
       name="description"
@@ -27,7 +29,9 @@
       content="Income, costs, profit, budgets and the months ahead, in one quiet ledger that stays in your browser."
     />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/mark.svg" />
+    <!-- iOS uses a 180px PNG for the home-screen icon; SVG is ignored -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="application-name" content="Folio" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

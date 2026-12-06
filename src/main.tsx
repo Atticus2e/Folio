@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { Onboarding, type GoogleProfile, type OnboardingResult } from '@/components/Onboarding'
+import { InstallHint } from '@/components/InstallHint'
 import {
   DEFAULT_SETTINGS,
   applySettingsToDocument,
@@ -225,20 +226,23 @@ function Root() {
 
   if (!account) {
     return (
-      <Onboarding
-        hasAccounts={false}
-        busy={busy}
-        error={error}
-        pendingGoogle={pendingGoogle}
-        onClearGoogle={() => {
-          setPendingGoogle(null)
-          setError(null)
-        }}
-        onCreate={handleCreate}
-        onSignIn={handleSignIn}
-        onGoogle={handleGoogleCredential}
-        rememberedEmail=""
-      />
+      <>
+        <InstallHint />
+        <Onboarding
+          hasAccounts={false}
+          busy={busy}
+          error={error}
+          pendingGoogle={pendingGoogle}
+          onClearGoogle={() => {
+            setPendingGoogle(null)
+            setError(null)
+          }}
+          onCreate={handleCreate}
+          onSignIn={handleSignIn}
+          onGoogle={handleGoogleCredential}
+          rememberedEmail=""
+        />
+      </>
     )
   }
 

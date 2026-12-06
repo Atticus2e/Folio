@@ -268,13 +268,18 @@ const targets = [
   })),
   { file: 'public/icon-512.png', size: 512 },
   { file: 'public/icon-192.png', size: 192 },
+  // iOS ignores SVG and reads apple-touch-icon at 180px
+  { file: 'public/icon-180.png', size: 180 },
+  // Android crops maskable icons to a shape, so this one keeps the mark inside
+  // the safe zone by drawing it smaller on the pine field
+  { file: 'public/icon-512-maskable.png', size: 512, maskable: true },
   { file: 'store-assets/icon-512.png', size: 512 },
 ]
 
 for (const t of targets) {
   const out = resolve(root, t.file)
   mkdirSync(dirname(out), { recursive: true })
-  const rgba = render(t.size, Boolean(t.transparent))
+  const rgba = t.maskable ? renderMaskable(t.size) : render(t.size, Boolean(t.transparent))
   if (t.round) {
     // mask to a circle for the round launcher icon
     for (let y = 0; y < t.size; y++) {
@@ -290,6 +295,38 @@ for (const t of targets) {
   }
   writeFileSync(out, png(t.size, rgba))
   console.log('wrote', t.file)
+}
+
+/**
+ * A maskable icon: the full pine field with the mark shrunk into the middle 70%.
+ * Android may crop to a circle, a squircle or anything else, so the mark must
+ * sit inside that safe circle or its corners get bitten off.
+ */
+function renderMaskable(size) {
+  const inner = Math.round(size * 0.7)
+  const mark = render(inner)
+  const out = Buffer.alloc(size * size * 4)
+  const off = Math.floor((size - inner) / 2)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4
+      const sy = y - off
+      const sx = x - off
+      if (sx >= 0 && sy >= 0 && sx < inner && sy < inner) {
+        const j = (sy * inner + sx) * 4
+        out[i] = mark[j]
+        out[i + 1] = mark[j + 1]
+        out[i + 2] = mark[j + 2]
+        out[i + 3] = 255
+      } else {
+        out[i] = PINE[0]
+        out[i + 1] = PINE[1]
+        out[i + 2] = PINE[2]
+        out[i + 3] = 255
+      }
+    }
+  }
+  return out
 }
 
 /* one launch screen per orientation and density, at the sizes Android expects */

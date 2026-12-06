@@ -85,6 +85,24 @@ Limits and traps:
 `bun run publish` builds and deploys from a terminal already logged in with
 `npx wrangler login`. Same Worker, same database, same URL.
 
+## Installing on a phone without the app stores
+
+Folio installs as a web app, for free, with no review:
+
+- **iPhone (Safari):** open the site → Share → **Add to Home Screen**.
+- **Android (Chrome):** a small **Install** bar appears at the top, or menu →
+  **Install app**.
+
+Once installed it opens full screen from its own icon, keeps its own window, and
+updates itself. What it does *not* get: an App Store listing, and iOS may clear
+its offline cache if unused for weeks (the book itself lives on the server, so
+signing in restores it).
+
+Files that make this work: `public/site.webmanifest` (name, icons, shortcuts,
+standalone display), `public/icon-{180,192,512}.png`, a maskable
+`icon-512-maskable.png` for Android's cropped icons, and `InstallHint` which
+shows the right instruction per platform and stays quiet once dismissed.
+
 ## What is free and what is not
 
 | Piece | Free tier | What it means for Folio |
