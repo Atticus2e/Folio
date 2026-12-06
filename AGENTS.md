@@ -156,3 +156,14 @@
   replaced the whole book (reset, load samples, restore) queued the OLD book and
   the save overwrote the new one. `latest` ref now holds the newest book and every
   `setCache` goes through `setCacheSafe`.
+
+## Pushing to GitHub (2026-12)
+- The workspace is a git repo whose `origin` is `git@github.com:Atticus2e/Folio.git`
+  (recorded in `.git-remote`, gitignored). Auth uses a **deploy key** at
+  `~/.ssh/folio_deploy` (public half in `.git-deploy-key.pub`, write access on the
+  repo). Nothing else in the workspace is authenticated to GitHub.
+- `bun run push` stages, commits with a message, and pushes the current branch.
+  Cloudflare rebuilds from `main` and the live site updates in about a minute.
+- The repo was created by web uploads, so it also carries `android/`, `ios/` and
+  `store-assets/`. Keep them: they are the phone projects. Do not "replace" the
+  repo with a fresh tree — that would delete them.
