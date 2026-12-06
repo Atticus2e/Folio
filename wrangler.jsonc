@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "folio",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "folio-db",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  },
+  // Public value (it is served to every visitor by /api/config anyway). Keeping it
+  // here means a deploy cannot drop it, which would silently disable Google sign-in.
+  "vars": {
+    "GOOGLE_CLIENT_ID": "1088068311711-6n3j8a8rhhpkn88esgu81qq50f0cip2o.apps.googleusercontent.com"
+  }
+}

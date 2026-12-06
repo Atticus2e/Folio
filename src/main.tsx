@@ -1,0 +1,274 @@
+import { StrictMode, useEffect, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import App from './App'
+import { Onboarding, type GoogleProfile, type OnboardingResult } from '@/components/Onboarding'
+import {
+  DEFAULT_SETTINGS,
+  applySettingsToDocument,
+  loadSettings,
+  saveSettings,
+  type Settings,
+} from '@/lib/settings'
+import { configureMoney } from '@/lib/format'
+import { accountLabel, decodeGoogleCredential, type Account } from '@/lib/accounts'
+import {
+  api,
+  ApiError,
+  cachedAccount,
+  clearSession,
+  saveSession,
+  sessionToken,
+} from '@/lib/api'
+
+function Root() {
+  const [settings, setSettings] = useState<Settings>(loadSettings)
+  // the last signed-in account, so the book paints before /api/me answers
+  const [account, setAccount] = useState<Account | null>(cachedAccount)
+  const [token, setToken] = useState<string>(sessionToken)
+  const [checking, setChecking] = useState(() => Boolean(sessionToken()))
+  const [pendingGoogle, setPendingGoogle] = useState<GoogleProfile | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    saveSettings(settings)
+    applySettingsToDocument(settings)
+    configureMoney(settings.currency, settings.hideCents)
+  }, [settings])
+
+  // paint the saved theme before the first complete frame
+  useState(() => applySettingsToDocument(settings))
+
+  /** Forget the session locally. Used on sign-out and on an expired token. */
+  function leave(message: string | null = null) {
+    clearSession()
+    setToken('')
+    setAccount(null)
+    setBusy(false)
+    setError(message)
+    setChecking(false)
+    setPendingGoogle(null)
+    setSettings((s) => ({
+      ...DEFAULT_SETTINGS,
+      theme: s.theme,
+      currency: s.currency,
+      reduceMotion: s.reduceMotion,
+    }))
+  }
+
+  // Confirm a cached session before showing the book, so a revoked token lands
+  // on sign-in instead of a read-only app.
+  useEffect(() => {
+    let cancelled = false
+    const existing = sessionToken()
+    if (!existing) {
+      setChecking(false)
+      return
+    }
+    api
+      .me(existing)
+      .then((result) => {
+        if (cancelled) return
+        saveSession(existing, result.account)
+        setAccount(result.account)
+        setToken(existing)
+        setSettings((s) => ({ ...s, household: accountLabel(result.account, s.household) }))
+        setChecking(false)
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        if (err instanceof ApiError && err.status === 401) {
+          leave('Your session expired. Sign in again.')
+        } else {
+          // Offline: trust the cached account and let the book sync later.
+          setChecking(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  function enter(session: { token: string; account: Account }) {
+    saveSession(session.token, session.account)
+    setToken(session.token)
+    setAccount(session.account)
+    setSettings((s) => ({ ...s, household: accountLabel(session.account, s.household) }))
+    setPendingGoogle(null)
+    setError(null)
+    setBusy(false)
+    setChecking(false)
+  }
+
+  async function handleCreate(result: OnboardingResult) {
+    setBusy(true)
+    setError(null)
+    try {
+      if (result.provider === 'google') {
+        if (!result.google) throw new Error('missing google profile')
+        const session = await api.google(result.google.credential ?? '', {
+          kind: result.kind,
+          business: result.business,
+        })
+        enter(session)
+      } else {
+        const session = await api.signUp({
+          name: result.name,
+          email: result.email,
+          password: result.password,
+          kind: result.kind,
+          business: result.business,
+        })
+        enter(session)
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not create the account. Try again.')
+      setBusy(false)
+    }
+  }
+
+  async function handleSignIn(email: string, password: string) {
+    setBusy(true)
+    setError(null)
+    try {
+      const session = await api.signIn(email, password)
+      enter(session)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not sign in. Try again.')
+      setBusy(false)
+    }
+  }
+
+  function handleGoogleCredential(credential: string) {
+    const profile = decodeGoogleCredential(credential)
+    if (!profile) {
+      setError('Google sign-in could not be read. Try again, or use email.')
+      return
+    }
+    // The server verifies the token; the decoded profile is only for the form.
+    setError(null)
+    setPendingGoogle({ ...profile, credential })
+  }
+
+  async function signOut() {
+    const current = token
+    leave(null)
+    if (current) {
+      try {
+        await api.signOut(current)
+      } catch {
+        /* the token still expires on its own */
+      }
+    }
+  }
+
+  async function patchAccount(patch: Partial<Account> & { id: string }) {
+    if (!account || !token) return
+    const next: Account = { ...account, ...patch }
+    // optimistic, so the masthead and business name update without a wait
+    setAccount(next)
+    saveSession(token, next)
+    try {
+      const result = await api.updateAccount(token, {
+        name: patch.name,
+        kind: patch.kind,
+        business: patch.business,
+      })
+      saveSession(token, result.account)
+      setAccount(result.account)
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) leave('Your session expired. Sign in again.')
+      // otherwise keep the local change; the next successful save re-sends it
+    }
+  }
+
+  /**
+   * Deleting is the one action that must not leave a local copy behind: the
+   * cached book would otherwise reappear if someone signed in again with the
+   * same email.
+   */
+  async function deleteAccount(password?: string) {
+    if (!account || !token) return
+    await api.deleteAccount(token, password)
+    try {
+      localStorage.removeItem(`folio.book.v1:${account.id}`)
+    } catch {
+      /* nothing cached */
+    }
+    leave(null)
+  }
+
+  async function switchKind(kind: Account['kind']) {
+    if (!account) return
+    const business =
+      kind === 'business'
+        ? (account.business ?? {
+            name: settings.household || account.name,
+            model: 'services' as const,
+            tracksCogs: true,
+            targetMargin: 20,
+          })
+        : undefined
+    await patchAccount({ id: account.id, kind, business })
+    if (kind === 'business' && business) {
+      setSettings((s) => ({ ...s, household: business.name }))
+    }
+  }
+
+  if (checking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-[12.5px] text-faint">Opening your book…</p>
+      </div>
+    )
+  }
+
+  if (!account) {
+    return (
+      <Onboarding
+        hasAccounts={false}
+        busy={busy}
+        error={error}
+        pendingGoogle={pendingGoogle}
+        onClearGoogle={() => {
+          setPendingGoogle(null)
+          setError(null)
+        }}
+        onCreate={handleCreate}
+        onSignIn={handleSignIn}
+        onGoogle={handleGoogleCredential}
+        rememberedEmail=""
+      />
+    )
+  }
+
+  return (
+    <App
+      key={account.id}
+      account={account}
+      token={token}
+      settings={settings}
+      onChange={(patch) => setSettings((s) => ({ ...s, ...patch }))}
+      onAccountChange={patchAccount}
+      onSwitchKind={switchKind}
+      onSignOut={signOut}
+      onSessionLost={() => leave('Your session expired. Sign in again.')}
+      onDeleteAccount={deleteAccount}
+      onResetAll={() => {
+        setSettings({ ...DEFAULT_SETTINGS })
+        applySettingsToDocument(DEFAULT_SETTINGS)
+        configureMoney(DEFAULT_SETTINGS.currency, DEFAULT_SETTINGS.hideCents)
+      }}
+    />
+  )
+}
+
+const root = document.getElementById('root')
+
+if (root) {
+  createRoot(root).render(
+    <StrictMode>
+      <Root />
+    </StrictMode>,
+  )
+}

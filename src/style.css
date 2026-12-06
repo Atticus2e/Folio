@@ -1,0 +1,1444 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+/* Adapted from shadcn@4.23.0 */
+@theme inline {
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height, var(--accordion-panel-height, auto));
+    }
+  }
+
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height, var(--accordion-panel-height, auto));
+    }
+    to {
+      height: 0;
+    }
+  }
+}
+
+/* Custom variants */
+@custom-variant data-open {
+  &:where([data-state='open']),
+  &:where([data-open]:not([data-open='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-closed {
+  &:where([data-state='closed']),
+  &:where([data-closed]:not([data-closed='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-checked {
+  &:where([data-state='checked']),
+  &:where([data-checked]:not([data-checked='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-unchecked {
+  &:where([data-state='unchecked']),
+  &:where([data-unchecked]:not([data-unchecked='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-selected {
+  &:where([data-selected='true']) {
+    @slot;
+  }
+}
+
+@custom-variant data-disabled {
+  &:where([data-disabled='true']),
+  &:where([data-disabled]:not([data-disabled='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-active {
+  &:where([data-state='active']),
+  &:where([data-active]:not([data-active='false'])) {
+    @slot;
+  }
+}
+
+@custom-variant data-horizontal {
+  &:where([data-orientation='horizontal']) {
+    @slot;
+  }
+}
+
+@custom-variant data-vertical {
+  &:where([data-orientation='vertical']) {
+    @slot;
+  }
+}
+
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* scroll-fade */
+@property --scroll-fade-t {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-b {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-s {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-e {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --scroll-fade-mask {
+  syntax: '*';
+  inherits: false;
+}
+
+@theme inline {
+  @keyframes scroll-fade-reveal-t {
+    from {
+      --scroll-fade-t: 0px;
+    }
+    to {
+      --scroll-fade-t: var(
+        --_scroll-fade-size-t,
+        var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+      );
+    }
+  }
+  @keyframes scroll-fade-reveal-b {
+    from {
+      --scroll-fade-b: var(
+        --_scroll-fade-size-b,
+        var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+      );
+    }
+    to {
+      --scroll-fade-b: 0px;
+    }
+  }
+  @keyframes scroll-fade-reveal-s {
+    from {
+      --scroll-fade-s: 0px;
+    }
+    to {
+      --scroll-fade-s: var(
+        --_scroll-fade-size-s,
+        var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+      );
+    }
+  }
+  @keyframes scroll-fade-reveal-e {
+    from {
+      --scroll-fade-e: var(
+        --_scroll-fade-size-e,
+        var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+      );
+    }
+    to {
+      --scroll-fade-e: 0px;
+    }
+  }
+}
+
+@utility scroll-fade {
+  --_scroll-fade-size-t: var(
+    --scroll-fade-t-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --_scroll-fade-size-b: var(
+    --scroll-fade-b-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --scroll-fade-block: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--scroll-fade-t, 0px),
+    #000 calc(100% - var(--scroll-fade-b, 0px)),
+    transparent 100%
+  );
+  -webkit-mask-image: var(--scroll-fade-mask, var(--scroll-fade-block));
+  mask-image: var(--scroll-fade-mask, var(--scroll-fade-block));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  @supports (animation-timeline: scroll()) {
+    animation:
+      scroll-fade-reveal-t 1ms ease-in-out,
+      scroll-fade-reveal-b 1ms ease-in-out;
+    animation-timeline: scroll(self y), scroll(self y);
+    animation-range:
+      0 var(--scroll-fade-reveal, calc(var(--spacing) * 24)),
+      calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%;
+    animation-fill-mode: both;
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-t: var(--_scroll-fade-size-t);
+    --scroll-fade-b: var(--_scroll-fade-size-b);
+  }
+}
+
+@utility scroll-fade-y {
+  --_scroll-fade-size-t: var(
+    --scroll-fade-t-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --_scroll-fade-size-b: var(
+    --scroll-fade-b-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --scroll-fade-block: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--scroll-fade-t, 0px),
+    #000 calc(100% - var(--scroll-fade-b, 0px)),
+    transparent 100%
+  );
+  -webkit-mask-image: var(--scroll-fade-mask, var(--scroll-fade-block));
+  mask-image: var(--scroll-fade-mask, var(--scroll-fade-block));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  @supports (animation-timeline: scroll()) {
+    animation:
+      scroll-fade-reveal-t 1ms ease-in-out,
+      scroll-fade-reveal-b 1ms ease-in-out;
+    animation-timeline: scroll(self y), scroll(self y);
+    animation-range:
+      0 var(--scroll-fade-reveal, calc(var(--spacing) * 24)),
+      calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%;
+    animation-fill-mode: both;
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-t: var(--_scroll-fade-size-t);
+    --scroll-fade-b: var(--_scroll-fade-size-b);
+  }
+}
+
+@utility scroll-fade-x {
+  --_scroll-fade-size-s: var(
+    --scroll-fade-s-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --_scroll-fade-size-e: var(
+    --scroll-fade-e-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --scroll-fade-inline: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--scroll-fade-s, 0px),
+    #000 calc(100% - var(--scroll-fade-e, 0px)),
+    transparent 100%
+  );
+  &:where([dir='rtl'], [dir='rtl'] *) {
+    --scroll-fade-inline: linear-gradient(
+      to left,
+      transparent 0,
+      #000 var(--scroll-fade-s, 0px),
+      #000 calc(100% - var(--scroll-fade-e, 0px)),
+      transparent 100%
+    );
+  }
+  -webkit-mask-image: var(--scroll-fade-mask, var(--scroll-fade-inline));
+  mask-image: var(--scroll-fade-mask, var(--scroll-fade-inline));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  @supports (animation-timeline: scroll()) {
+    animation:
+      scroll-fade-reveal-s 1ms ease-in-out,
+      scroll-fade-reveal-e 1ms ease-in-out;
+    animation-timeline: scroll(self inline), scroll(self inline);
+    animation-range:
+      0 var(--scroll-fade-reveal, calc(var(--spacing) * 24)),
+      calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%;
+    animation-fill-mode: both;
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-s: var(--_scroll-fade-size-s);
+    --scroll-fade-e: var(--_scroll-fade-size-e);
+  }
+}
+
+@utility scroll-fade-t {
+  --_scroll-fade-size-t: var(
+    --scroll-fade-t-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --scroll-fade-mask: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--scroll-fade-t, 0px),
+    #000 100%
+  );
+  -webkit-mask-image: var(--scroll-fade-mask);
+  mask-image: var(--scroll-fade-mask);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-fade-reveal-t 1ms ease-in-out;
+    animation-timeline: scroll(self y);
+    animation-range: 0 var(--scroll-fade-reveal, calc(var(--spacing) * 24));
+    animation-fill-mode: both;
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-t: var(--_scroll-fade-size-t);
+  }
+}
+
+@utility scroll-fade-b {
+  --_scroll-fade-size-b: var(
+    --scroll-fade-b-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --scroll-fade-mask: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - var(--scroll-fade-b, 0px)),
+    transparent 100%
+  );
+  -webkit-mask-image: var(--scroll-fade-mask);
+  mask-image: var(--scroll-fade-mask);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-fade-reveal-b 1ms ease-in-out;
+    animation-timeline: scroll(self y);
+    animation-range: calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%;
+    animation-fill-mode: both;
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-b: var(--_scroll-fade-size-b);
+  }
+}
+
+@utility scroll-fade-l {
+  --_scroll-fade-size-s: var(
+    --scroll-fade-s-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --scroll-fade-mask: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--scroll-fade-s, 0px),
+    #000 100%
+  );
+  -webkit-mask-image: var(--scroll-fade-mask);
+  mask-image: var(--scroll-fade-mask);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-fade-reveal-s 1ms ease-in-out;
+    animation-timeline: scroll(self x);
+    animation-range: 0 var(--scroll-fade-reveal, calc(var(--spacing) * 24));
+    animation-fill-mode: both;
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-s: var(--_scroll-fade-size-s);
+  }
+}
+
+@utility scroll-fade-r {
+  --_scroll-fade-size-e: var(
+    --scroll-fade-e-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --scroll-fade-mask: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - var(--scroll-fade-e, 0px)),
+    transparent 100%
+  );
+  -webkit-mask-image: var(--scroll-fade-mask);
+  mask-image: var(--scroll-fade-mask);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-fade-reveal-e 1ms ease-in-out;
+    animation-timeline: scroll(self x);
+    animation-range: calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%;
+    animation-fill-mode: both;
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-e: var(--_scroll-fade-size-e);
+  }
+}
+
+@utility scroll-fade-s {
+  --_scroll-fade-size-s: var(
+    --scroll-fade-s-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --scroll-fade-mask: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--scroll-fade-s, 0px),
+    #000 100%
+  );
+  &:where([dir='rtl'], [dir='rtl'] *) {
+    --scroll-fade-mask: linear-gradient(
+      to left,
+      transparent 0,
+      #000 var(--scroll-fade-s, 0px),
+      #000 100%
+    );
+  }
+  -webkit-mask-image: var(--scroll-fade-mask);
+  mask-image: var(--scroll-fade-mask);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-fade-reveal-s 1ms ease-in-out;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--scroll-fade-reveal, calc(var(--spacing) * 24));
+    animation-fill-mode: both;
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-s: var(--_scroll-fade-size-s);
+  }
+}
+
+@utility scroll-fade-e {
+  --_scroll-fade-size-e: var(
+    --scroll-fade-e-size,
+    var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
+  );
+  --scroll-fade-mask: linear-gradient(
+    to right,
+    #000 0,
+    #000 calc(100% - var(--scroll-fade-e, 0px)),
+    transparent 100%
+  );
+  &:where([dir='rtl'], [dir='rtl'] *) {
+    --scroll-fade-mask: linear-gradient(
+      to left,
+      #000 0,
+      #000 calc(100% - var(--scroll-fade-e, 0px)),
+      transparent 100%
+    );
+  }
+  -webkit-mask-image: var(--scroll-fade-mask);
+  mask-image: var(--scroll-fade-mask);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-fade-reveal-e 1ms ease-in-out;
+    animation-timeline: scroll(self inline);
+    animation-range: calc(100% - var(--scroll-fade-reveal, calc(var(--spacing) * 24))) 100%;
+    animation-fill-mode: both;
+  }
+
+  @supports not (animation-timeline: scroll()) {
+    --scroll-fade-e: var(--_scroll-fade-size-e);
+  }
+}
+
+@utility scroll-fade-* {
+  --scroll-fade-size: calc(var(--spacing) * --value(integer));
+  --scroll-fade-size: --value([length], [percentage]);
+}
+
+@utility scroll-fade-t-* {
+  --scroll-fade-t-size: calc(var(--spacing) * --value(integer));
+  --scroll-fade-t-size: --value([length], [percentage]);
+}
+
+@utility scroll-fade-b-* {
+  --scroll-fade-b-size: calc(var(--spacing) * --value(integer));
+  --scroll-fade-b-size: --value([length], [percentage]);
+}
+
+@utility scroll-fade-s-* {
+  --scroll-fade-s-size: calc(var(--spacing) * --value(integer));
+  --scroll-fade-s-size: --value([length], [percentage]);
+}
+
+@utility scroll-fade-e-* {
+  --scroll-fade-e-size: calc(var(--spacing) * --value(integer));
+  --scroll-fade-e-size: --value([length], [percentage]);
+}
+
+@utility scroll-fade-none {
+  --scroll-fade-mask: none;
+}
+
+/* shimmer */
+@property --shimmer-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 20deg;
+}
+@property --shimmer-image {
+  syntax: '*';
+  inherits: false;
+}
+@property --shimmer-text-fill {
+  syntax: '*';
+  inherits: false;
+}
+
+@theme inline {
+  @keyframes tw-shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0 0;
+    }
+  }
+}
+
+@utility shimmer {
+  --_spread: var(--shimmer-spread, calc(3ch + 40px));
+  --_base: currentColor;
+  --_highlight: var(--shimmer-color, oklch(from currentColor l c h / calc(alpha* 0.2)));
+
+  background-image: var(
+    --shimmer-image,
+    linear-gradient(
+      calc(90deg + var(--shimmer-angle)),
+      var(--_base) calc(50% - var(--_spread)),
+      color-mix(in oklch, var(--_highlight), var(--_base) 50%) calc(50% - var(--_spread) * 0.5),
+      var(--_highlight) 50%,
+      color-mix(in oklch, var(--_highlight), var(--_base) 50%) calc(50% + var(--_spread) * 0.5),
+      var(--_base) calc(50% + var(--_spread))
+    )
+  );
+  background-repeat: no-repeat;
+  background-size: calc(200% + var(--_spread) * 2) 100%;
+  background-position: 0 0;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: var(--shimmer-text-fill, transparent);
+  animation: tw-shimmer var(--shimmer-duration, 2s) linear infinite;
+
+  @variant dark {
+    --_highlight: var(
+      --shimmer-color,
+      oklch(from currentColor max(0.8, calc(l + 0.4)) c h / calc(alpha + 0.4))
+    );
+  }
+
+  &:where([dir='rtl'], [dir='rtl'] *) {
+    animation-direction: reverse;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+@utility shimmer-once {
+  animation-iteration-count: 1;
+}
+
+@utility shimmer-reverse {
+  animation-direction: reverse;
+}
+
+@utility shimmer-none {
+  --shimmer-image: none;
+  --shimmer-text-fill: currentColor;
+}
+
+@utility shimmer-color-* {
+  --shimmer-color: --value(--color, [color]);
+  --shimmer-color: color-mix(
+    in oklch,
+    --value(--color, [color]) calc(--modifier(integer) * 1%),
+    transparent
+  );
+}
+
+@utility shimmer-duration-* {
+  --shimmer-duration: calc(--value(integer) * 1ms);
+}
+
+@utility shimmer-spread-* {
+  --shimmer-spread: calc(var(--spacing) * --value(integer));
+  --shimmer-spread: --value([length], [percentage]);
+}
+
+@utility shimmer-angle-* {
+  --shimmer-angle: calc(--value(integer) * 1deg);
+}
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: var(--font-display);
+  --font-sans: var(--db-font-body);
+  --font-display: var(--db-font-display);
+  --font-mono: var(--db-font-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: #f4f3ec;
+  --foreground: #1e241f;
+  --card: #fbfaf5;
+  --card-foreground: #1e241f;
+  --popover: #fbfaf5;
+  --popover-foreground: #1e241f;
+  --primary: #26473c;
+  --primary-foreground: #f7f6ef;
+  --secondary: #eae8dd;
+  --secondary-foreground: #1e241f;
+  --muted: #eae8dd;
+  --muted-foreground: #6d7269;
+  --accent: #e4e6d9;
+  --accent-foreground: #1e241f;
+  --destructive: #9c4436;
+  --border: #d9d6c8;
+  --input: #cdcaba;
+  --ring: #7d9184;
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* ---------- Folio ---------- */
+@theme inline {
+  --color-paper: var(--db-paper);
+  --color-paper-deep: var(--db-paper-deep);
+  --color-card: var(--db-card);
+  --color-ink: var(--db-ink);
+  --color-ink-soft: var(--db-ink-soft);
+  --color-faint: var(--db-faint);
+  --color-pine: var(--db-pine);
+  --color-pine-soft: var(--db-pine-soft);
+  --color-moss: var(--db-moss);
+  --color-ochre: var(--db-ochre);
+  --color-brick: var(--db-brick);
+  --color-slate: var(--db-slate);
+  --color-hair: var(--db-hair);
+  --color-forest: var(--db-forest);
+  --color-forest-ink: var(--db-forest-ink);
+  --color-forest-soft: var(--db-forest-soft);
+  --color-forest-rule: var(--db-forest-rule);
+}
+
+/* ---------- Three styles, not three palettes ----------
+   Each style sets its own ink, paper, type family, corner language and rule
+   weight. Components read only these tokens, so a style can change the feel of
+   the app — not just its hue. */
+
+:root,
+[data-theme='ledger'] {
+  --db-font-display: 'Newsreader', ui-serif, Georgia, serif;
+  --db-font-body: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --db-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Ledger — a quiet account book: warm paper, green ink, hairline rules. */
+  --db-paper: #f4f3ec;
+  --db-paper-deep: #eae8dc;
+  --db-card: #fbfaf5;
+  --db-ink: #1e241f;
+  --db-ink-soft: #4a5148;
+  --db-faint: #64685f;
+  --db-pine: #26473c;
+  --db-pine-soft: #3f6a58;
+  --db-moss: #6b8466;
+  --db-ochre: #875e1e;
+  --db-brick: #9c4436;
+  --db-slate: #4c6478;
+  --db-hair: #d9d6c8;
+  --db-rule: #c9c5b4;
+  --db-track: #e2dfd1;
+  --db-input: #cdcaba;
+  --db-ring: #7d9184;
+  --db-glow: rgba(111, 138, 106, 0.1);
+  --db-on-pine: #f7f6ef;
+  --db-forest: #26473c;
+  --db-forest-ink: #f4f2e8;
+  --db-forest-soft: rgba(247, 246, 239, 0.64);
+  --db-forest-rule: rgba(247, 246, 239, 0.16);
+  --db-chart-line: #26473c;
+  --db-chart-fill-a: rgba(38, 71, 60, 0.16);
+  --db-chart-fill-b: rgba(38, 71, 60, 0);
+  --db-chart-grid: rgba(30, 36, 31, 0.09);
+  --db-ring-track: #dedbcb;
+  --db-on-forest: #cfd9c6;
+  --db-on-forest-fill: rgba(207, 217, 198, 0.26);
+  --db-on-forest-grid: rgba(247, 246, 239, 0.16);
+  --db-surface-rule: 1px;
+  --db-card-radius: 3px;
+  --db-bar-muted: color-mix(in oklab, var(--db-pine) 25%, transparent);
+}
+
+[data-theme='almanac'] {
+  --db-font-display: 'Fraunces', ui-serif, Georgia, serif;
+  --db-font-body: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --db-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Almanac — a printed household almanac: butter paper, brick ink, chunky
+     frames, generous corners and a heavier display face. */
+  --db-paper: #f1e8d4;
+  --db-paper-deep: #e6d9bd;
+  --db-card: #faf3e3;
+  --db-ink: #2b2118;
+  --db-ink-soft: #594a3a;
+  --db-faint: #6b5c4a;
+  --db-pine: #1f4a3d;
+  --db-pine-soft: #2f6453;
+  --db-moss: #678250;
+  --db-ochre: #8a5317;
+  --db-brick: #a8422c;
+  --db-slate: #46647a;
+  --db-hair: #dccbab;
+  --db-rule: #c9b48d;
+  --db-track: #e7d9bc;
+  --db-input: #cdb995;
+  --db-ring: #9a855f;
+  --db-glow: rgba(176, 106, 29, 0.09);
+  --db-on-pine: #fbf5e6;
+  --db-forest: #1f4a3d;
+  --db-forest-ink: #faf3e3;
+  --db-forest-soft: rgba(250, 243, 227, 0.7);
+  --db-forest-rule: rgba(250, 243, 227, 0.22);
+  --db-chart-line: #1f4a3d;
+  --db-chart-fill-a: rgba(31, 74, 61, 0.18);
+  --db-chart-fill-b: rgba(31, 74, 61, 0);
+  --db-chart-grid: rgba(43, 33, 24, 0.11);
+  --db-ring-track: #e5d6b7;
+  --db-on-forest: #d9dcc0;
+  --db-on-forest-fill: rgba(217, 220, 192, 0.28);
+  --db-on-forest-grid: rgba(250, 243, 227, 0.2);
+  --db-surface-rule: 2px;
+  --db-card-radius: 12px;
+  --db-track-height: 7px;
+  --db-card-shadow: 0 1px 0 var(--db-rule), 0 10px 24px -20px rgba(43, 33, 24, 0.5);
+  --db-body-size: 13.5px;
+}
+
+[data-theme='afterhours'] {
+  --db-font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --db-font-body: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --db-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Afterhours — the same book on a late-night desk: near-black, mint figures,
+     tight corners and thin bright rules. */
+  --db-paper: #0f1211;
+  --db-paper-deep: #171c1a;
+  --db-card: #151a18;
+  --db-ink: #eef2ea;
+  --db-ink-soft: #a9b3ac;
+  --db-faint: #7c8781;
+  --db-pine: #9fe6c0;
+  --db-pine-soft: #c4f2d8;
+  --db-moss: #7bbd97;
+  --db-ochre: #e9b45c;
+  --db-brick: #f08a76;
+  --db-slate: #8fb6d6;
+  --db-hair: #26302c;
+  --db-rule: #35423c;
+  --db-track: #202925;
+  --db-input: #33403a;
+  --db-ring: #7cc0a0;
+  --db-glow: rgba(120, 220, 170, 0.08);
+  --db-on-pine: #08130d;
+  --db-forest: #14201a;
+  --db-forest-ink: #e6f3e6;
+  --db-forest-soft: rgba(230, 243, 230, 0.66);
+  --db-forest-rule: rgba(230, 243, 230, 0.14);
+  --db-chart-line: #9fe6c0;
+  --db-chart-fill-a: rgba(159, 230, 192, 0.18);
+  --db-chart-fill-b: rgba(159, 230, 192, 0);
+  --db-chart-grid: rgba(238, 242, 234, 0.09);
+  --db-ring-track: #263430;
+  --db-on-forest: #bfe6c9;
+  --db-on-forest-fill: rgba(191, 230, 201, 0.22);
+  --db-on-forest-grid: rgba(230, 243, 230, 0.12);
+  --db-surface-rule: 1px;
+  --db-card-radius: 0px;
+  --db-bar-muted: color-mix(in oklab, var(--db-pine) 42%, transparent);
+}
+
+
+[data-theme='console'] {
+  /* Console — a calm instrument panel: cool white, ink-blue figures, hairline
+     grids, and a monospace voice for every number and label. */
+  --db-font-display: 'Jost', ui-sans-serif, system-ui, sans-serif;
+  --db-font-body: 'Jost', ui-sans-serif, system-ui, sans-serif;
+  --db-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --db-paper: #f7f9fb;
+  --db-paper-deep: #eef2f7;
+  --db-card: #ffffff;
+  --db-ink: #14181f;
+  --db-ink-soft: #3d4653;
+  --db-faint: #646d7b;
+  --db-pine: #1b4dff;
+  --db-pine-soft: #4d75ff;
+  --db-moss: #0e9784;
+  --db-ochre: #985b00;
+  --db-brick: #d0342c;
+  --db-slate: #3f5b7a;
+  --db-hair: #dfe5ee;
+  --db-rule: #c8d2e0;
+  --db-track: #e6ecf4;
+  --db-input: #cdd8e6;
+  --db-ring: #6b8cff;
+  --db-glow: rgba(27, 77, 255, 0.07);
+  --db-on-pine: #ffffff;
+  --db-forest: #101827;
+  --db-forest-ink: #eaf1ff;
+  --db-forest-soft: rgba(234, 241, 255, 0.66);
+  --db-forest-rule: rgba(234, 241, 255, 0.16);
+  --db-chart-line: #1b4dff;
+  --db-chart-fill-a: rgba(27, 77, 255, 0.16);
+  --db-chart-fill-b: rgba(27, 77, 255, 0);
+  --db-chart-grid: rgba(20, 24, 31, 0.08);
+  --db-ring-track: #dde5f0;
+  --db-on-forest: #a8c4ff;
+  --db-on-forest-fill: rgba(168, 196, 255, 0.22);
+  --db-on-forest-grid: rgba(234, 241, 255, 0.14);
+  --db-surface-rule: 1px;
+  --db-card-radius: 6px;
+  --db-track-height: 4px;
+  --db-card-shadow: 0 1px 2px rgba(16, 24, 39, 0.05), 0 12px 28px -24px rgba(16, 24, 39, 0.35);
+  --db-body-size: 13px;
+  --db-bar-muted: color-mix(in oklab, var(--db-pine) 42%, transparent);
+}
+
+[data-theme='daylight'] {
+  /* Daylight — a clean studio sheet: white paper, strong black type, one warm
+     amber accent and nothing else. High contrast by daylight. */
+  --db-font-display: 'Instrument Serif', ui-serif, Georgia, serif;
+  --db-font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --db-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --db-paper: #ffffff;
+  --db-paper-deep: #f2f2ef;
+  --db-card: #ffffff;
+  --db-ink: #12100e;
+  --db-ink-soft: #45403a;
+  --db-faint: #726c64;
+  --db-pine: #12100e;
+  --db-pine-soft: #2e2a25;
+  --db-moss: #5d6b4a;
+  --db-ochre: #be400c;
+  --db-brick: #b3261e;
+  --db-slate: #3f4a55;
+  --db-hair: #e4e2dc;
+  --db-rule: #cfccc4;
+  --db-track: #eceae4;
+  --db-input: #d6d3ca;
+  --db-ring: #8a857c;
+  --db-glow: rgba(194, 65, 12, 0.05);
+  --db-on-pine: #ffffff;
+  --db-forest: #12100e;
+  --db-forest-ink: #fffaf3;
+  --db-forest-soft: rgba(255, 250, 243, 0.68);
+  --db-forest-rule: rgba(255, 250, 243, 0.2);
+  --db-chart-line: #12100e;
+  --db-chart-fill-a: rgba(18, 16, 14, 0.12);
+  --db-chart-fill-b: rgba(18, 16, 14, 0);
+  --db-chart-grid: rgba(18, 16, 14, 0.08);
+  --db-ring-track: #e8e5dd;
+  --db-on-forest: #ffb27a;
+  --db-on-forest-fill: rgba(255, 178, 122, 0.26);
+  --db-on-forest-grid: rgba(255, 250, 243, 0.16);
+  --db-surface-rule: 1px;
+  --db-card-radius: 2px;
+  --db-track-height: 6px;
+  --db-body-size: 13.5px;
+}
+
+[data-theme='ember'] {
+  /* Ember — a warm study at night: espresso paper, cream type, and amber
+     figures that read like a lamp on the desk. */
+  --db-font-display: 'Newsreader', ui-serif, Georgia, serif;
+  --db-font-body: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --db-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --db-paper: #17120e;
+  --db-paper-deep: #201913;
+  --db-card: #1e1813;
+  --db-ink: #f3e9db;
+  --db-ink-soft: #c4b5a2;
+  --db-faint: #95836d;
+  --db-pine: #f0a54a;
+  --db-pine-soft: #ffc178;
+  --db-moss: #b9c47e;
+  --db-ochre: #f0a54a;
+  --db-brick: #e8795b;
+  --db-slate: #9db6c4;
+  --db-hair: #33291f;
+  --db-rule: #43362a;
+  --db-track: #2a221a;
+  --db-input: #3d3227;
+  --db-ring: #c98a45;
+  --db-glow: rgba(240, 165, 74, 0.09);
+  --db-on-pine: #1a1208;
+  --db-forest: #211a14;
+  --db-forest-ink: #f6ead8;
+  --db-forest-soft: rgba(246, 234, 216, 0.66);
+  --db-forest-rule: rgba(246, 234, 216, 0.14);
+  --db-chart-line: #f0a54a;
+  --db-chart-fill-a: rgba(240, 165, 74, 0.2);
+  --db-chart-fill-b: rgba(240, 165, 74, 0);
+  --db-chart-grid: rgba(243, 233, 219, 0.1);
+  --db-ring-track: #2e251c;
+  --db-on-forest: #f5c48a;
+  --db-on-forest-fill: rgba(245, 196, 138, 0.24);
+  --db-on-forest-grid: rgba(246, 234, 216, 0.13);
+  --db-surface-rule: 1px;
+  --db-card-radius: 8px;
+  --db-track-height: 6px;
+  --db-card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 16px 32px -26px rgba(0, 0, 0, 0.9);
+  --db-body-size: 13.2px;
+  --db-bar-muted: color-mix(in oklab, var(--db-pine) 42%, transparent);
+}
+
+:root {
+  --radius: 0.25rem;
+  --daybook-serif: var(--db-font-display);
+  --daybook-ui: var(--db-font-body);
+  color-scheme: light;
+
+  --background: var(--db-paper);
+  --foreground: var(--db-ink);
+  --card: var(--db-card);
+  --card-foreground: var(--db-ink);
+  --popover: var(--db-card);
+  --popover-foreground: var(--db-ink);
+  --primary: var(--db-pine);
+  --primary-foreground: var(--db-on-pine);
+  --secondary: var(--db-paper-deep);
+  --secondary-foreground: var(--db-ink);
+  --muted: var(--db-paper-deep);
+  --muted-foreground: var(--db-ink-soft);
+  --accent: var(--db-paper-deep);
+  --accent-foreground: var(--db-ink);
+  --destructive: var(--db-brick);
+  --border: var(--db-hair);
+  --input: var(--db-input);
+  --ring: var(--db-ring);
+  --chart-1: var(--db-pine);
+  --chart-2: var(--db-moss);
+  --chart-3: var(--db-ochre);
+  --chart-4: var(--db-slate);
+  --chart-5: var(--db-faint);
+  --sidebar: var(--db-paper);
+  --sidebar-foreground: var(--db-ink);
+  --sidebar-primary: var(--db-pine);
+  --sidebar-primary-foreground: var(--db-on-pine);
+  --sidebar-accent: var(--db-paper-deep);
+  --sidebar-accent-foreground: var(--db-ink);
+  --sidebar-border: var(--db-hair);
+  --sidebar-ring: var(--db-ring);
+}
+
+[data-theme='afterhours'],
+[data-theme='ember'] {
+  color-scheme: dark;
+}
+
+[data-theme='console'],
+[data-theme='daylight'] {
+  color-scheme: light;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  background: var(--db-paper);
+}
+
+body {
+  background:
+    radial-gradient(1200px 500px at 85% -10%, var(--db-glow), transparent 60%),
+    var(--db-paper);
+  color: var(--db-ink);
+  font-family: var(--db-font-body);
+  font-size: var(--db-body-size, 13px);
+}
+
+::selection {
+  background: var(--db-pine);
+  color: var(--db-on-pine);
+}
+
+.font-display {
+  font-family: var(--daybook-serif);
+  font-optical-sizing: auto;
+}
+
+.num {
+  font-family: var(--db-font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.rule {
+  border-top: var(--db-surface-rule) solid var(--db-hair);
+}
+
+/* ---------- shared surfaces, restyled per theme ---------- */
+
+/* Small uppercase-ish captions ("cash on hand", "booked + expected"). A style
+   can change their voice — Console sets them in mono, Daylight in spaced caps. */
+.label {
+  font-family: var(--db-font-body);
+  letter-spacing: 0;
+}
+[data-theme='console'] .label {
+  font-family: var(--db-font-mono);
+  font-size: 0.92em;
+  letter-spacing: 0.01em;
+}
+[data-theme='daylight'] .label {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.88em;
+  font-weight: 500;
+}
+[data-theme='ember'] .label {
+  letter-spacing: 0.01em;
+}
+
+/* Cards and dialogs share one hook so a style can change their weight and shape. */
+.panel {
+  border-width: var(--db-surface-rule);
+  border-radius: var(--db-card-radius);
+  background: var(--db-card);
+  box-shadow: var(--db-card-shadow, none);
+}
+.panel-dialog {
+  border-width: var(--db-surface-rule);
+  border-radius: calc(var(--db-card-radius) + 2px);
+  background: var(--db-card);
+  box-shadow: var(--db-dialog-shadow, 0 18px 50px -20px rgba(20, 24, 20, 0.35));
+}
+
+.style-card {
+  border: var(--db-surface-rule) solid var(--db-hair);
+  border-radius: var(--db-card-radius);
+  background: var(--db-card);
+  overflow: hidden;
+}
+.style-card:hover {
+  border-color: color-mix(in oklab, var(--db-ink) 35%, var(--db-hair));
+}
+.style-card.is-selected {
+  border-color: var(--db-pine);
+  background: color-mix(in oklab, var(--db-pine) 4%, var(--db-card));
+}
+.style-card:focus-visible {
+  outline: 2px solid var(--db-pine);
+  outline-offset: 2px;
+}
+
+/* A small sample of the paper itself, so each style shows its own ink. */
+.style-swatch {
+  display: flex;
+  height: 38px;
+  width: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid;
+  box-shadow: 0 1px 2px rgba(20, 24, 20, 0.06);
+}
+
+/* Display headings carry each style's temperament. */
+[data-theme='almanac'] .font-display {
+  font-variation-settings: 'SOFT' 40, 'WONK' 1;
+  letter-spacing: -0.005em;
+}
+[data-theme='afterhours'] .font-display {
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+
+.hero-figure {
+  font-size: clamp(3rem, 7vw, 4.2rem);
+}
+.hero-figure-sm {
+  font-size: clamp(2rem, 4.5vw, 2.7rem);
+}
+[data-theme='almanac'] .hero-figure {
+  font-variation-settings: 'SOFT' 60, 'WONK' 1;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+[data-theme='almanac'] .hero-figure-sm {
+  font-variation-settings: 'SOFT' 60, 'WONK' 1;
+  font-weight: 600;
+}
+[data-theme='afterhours'] .hero-figure {
+  letter-spacing: -0.055em;
+  font-weight: 600;
+}
+[data-theme='afterhours'] .num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+/* Console: instruments label themselves in mono, lightly tracked. */
+[data-theme='console'] .num {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+[data-theme='console'] .font-display {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+[data-theme='console'] .hero-figure {
+  font-weight: 400;
+  letter-spacing: -0.055em;
+  font-feature-settings: 'tnum' 1;
+}
+[data-theme='console'] .panel {
+  box-shadow: var(--db-card-shadow);
+}
+/* Console: one soft wash, no texture. The type does the work. */
+[data-theme='console'] body {
+  background-image: radial-gradient(900px 420px at 85% -10%, var(--db-glow), transparent 65%);
+}
+
+/* Daylight: a printed studio sheet. Display type is airy, body is plain and
+   tight-set; the accent appears only where money moves. */
+[data-theme='daylight'] .font-display {
+  letter-spacing: -0.015em;
+  font-weight: 400;
+}
+[data-theme='daylight'] .hero-figure {
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+[data-theme='daylight'] .hero-figure-sm {
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+[data-theme='daylight'] .num {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+[data-theme='daylight'] .panel {
+  box-shadow: none;
+}
+[data-theme='daylight'] .rule {
+  border-color: var(--db-rule);
+}
+[data-theme='daylight'] .section-head {
+  border-color: var(--db-rule);
+}
+
+/* Ember: warm serif figures, softer shadows, a low lamp glow from the top. */
+[data-theme='ember'] .font-display {
+  letter-spacing: -0.01em;
+}
+[data-theme='ember'] .hero-figure {
+  font-weight: 400;
+  letter-spacing: -0.045em;
+}
+[data-theme='ember'] .num {
+  letter-spacing: -0.015em;
+}
+[data-theme='ember'] body {
+  background-image: radial-gradient(820px 380px at 80% -14%, rgba(240, 165, 74, 0.07), transparent 66%);
+  background-color: var(--db-paper);
+}
+
+/* Almanac keeps flat butter paper — no grain, nothing to squint past. */
+
+/* Afterhours: rules glow a little instead of pressing in. */
+[data-theme='afterhours'] .panel {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+}
+[data-theme='afterhours'] .ledger-row:hover {
+  background: color-mix(in oklab, var(--db-pine) 9%, transparent);
+}
+
+/* thin budget track */
+.track {
+  position: relative;
+  height: var(--db-track-height, 5px);
+  background: var(--db-track);
+  overflow: hidden;
+  border-radius: 2px;
+}
+.track > span {
+  display: block;
+  height: 100%;
+  transition: width 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.focusable:focus-visible {
+  outline: 2px solid var(--db-pine);
+  outline-offset: 2px;
+}
+
+.ledger-row {
+  transition: background-color 120ms ease;
+}
+.ledger-row:hover {
+  background: color-mix(in oklab, var(--db-pine) 6%, transparent);
+}
+
+/* scrollbars follow the theme */
+* {
+  scrollbar-color: var(--db-input) transparent;
+}
+
+input[type='range'] {
+  accent-color: var(--db-pine);
+}
+
+input[type='date'],
+input[type='month'] {
+  color-scheme: inherit;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.settle {
+  animation: settle 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.settle-2 {
+  animation: settle 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: 70ms;
+}
+
+html.reduce-motion .settle,
+html.reduce-motion .settle-2 {
+  animation: none;
+}
+html.reduce-motion * {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settle,
+  .settle-2 {
+    animation: none;
+  }
+  .track > span {
+    transition: none;
+  }
+}
+
+
+/* ---------- Phone ----------
+   Folio is used one-handed between other things, so the phone build gets
+   comfortable hit areas, figures that never clip, and room for the home
+   indicator. The tab bar only appears below the sm breakpoint. */
+:root {
+  --db-safe-top: env(safe-area-inset-top, 0px);
+  --db-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --db-tabbar: 0px;
+}
+
+@media (max-width: 639px) {
+  :root {
+    --db-tabbar: calc(56px + var(--db-safe-bottom));
+    --db-track-height: 5px;
+  }
+
+  /* 16px stops iOS Safari zooming the page when a field takes focus. */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .hero-figure {
+    font-size: clamp(2.35rem, 13.5vw, 3rem) !important;
+    letter-spacing: -0.03em !important;
+  }
+  .hero-figure-sm {
+    font-size: clamp(1.55rem, 7.5vw, 2rem) !important;
+  }
+
+  /* the bottom bar covers the last row of a long page */
+  body {
+    padding-bottom: 0;
+  }
+  .has-tabbar {
+    padding-bottom: calc(var(--db-tabbar) + 8px);
+  }
+}
+
+/* room for the notch and the home indicator in the installed app */
+.safe-top {
+  padding-top: calc(12px + var(--db-safe-top));
+}
+.safe-bottom {
+  padding-bottom: calc(8px + var(--db-safe-bottom));
+}
+
+/* a 44px hit area without changing how a control looks */
+.tap {
+  position: relative;
+}
+.tap::after {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  min-width: 44px;
+  min-height: 44px;
+  margin: auto;
+}
+
+@media (max-width: 639px) {
+  /* the desktop tab strip gives way to the bottom bar */
+  .tab-strip {
+    display: none !important;
+  }
+}

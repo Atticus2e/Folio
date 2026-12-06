@@ -1,0 +1,294 @@
+import { useMemo, useState } from 'react'
+import { Search, SlidersHorizontal } from 'lucide-react'
+import {
+  EXPENSE_CATEGORIES,
+  INCOME_CATEGORIES,
+  addMonths,
+  balanceAt,
+  money,
+  smartMoney,
+  smartSigned,
+  monthLabel,
+  monthLines,
+  monthOf,
+  summaryFor,
+  todayISO,
+} from '@/lib/finance'
+import type { Book, Entry } from '@/lib/types'
+import { BUSINESS_EXPENSE_CATEGORIES, BUSINESS_INCOME_CATEGORIES } from '@/lib/business'
+import { Input, Segmented, Select } from '@/components/ui/field'
+import { Track } from '@/components/charts'
+
+export function LedgerView({
+  book,
+  business = false,
+  onEdit,
+  onNew,
+}: {
+  book: Book
+  business?: boolean
+  onEdit: (e: Entry) => void
+  onNew: (date?: string) => void
+}) {
+  const [month, setMonth] = useState(todayISO().slice(0, 7))
+  const [query, setQuery] = useState('')
+  const [type, setType] = useState<'all' | 'income' | 'expense'>('all')
+  const [category, setCategory] = useState('all')
+  const [showRecurring, setShowRecurring] = useState(true)
+
+  const s = summaryFor(book, month)
+
+  const rows = useMemo(() => {
+    const base = monthLines(book, month)
+    const filter = (r: { label: string; category: string; type: string }) =>
+      (type === 'all' || r.type === type) &&
+      (category === 'all' || r.category === category) &&
+      (!query.trim() || r.label.toLowerCase().includes(query.trim().toLowerCase()))
+    return base.filter((r) => (r.recurring ? showRecurring && filter(r) : filter(r)))
+  }, [book, month, type, category, query, showRecurring])
+
+  const groups = useMemo(() => {
+    const map = new Map<string, typeof rows>()
+    for (const r of rows) {
+      const key = r.date.slice(0, 7) + '·' + r.date.slice(8, 10)
+      if (!map.has(key)) map.set(key, [])
+      map.get(key)!.push(r)
+    }
+    return [...map.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))
+  }, [rows])
+
+  const monthOptions = monthRange(book, 18)
+  const categories = business
+    ? [...BUSINESS_INCOME_CATEGORIES, ...BUSINESS_EXPENSE_CATEGORIES]
+    : [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES]
+  const spentCategories = Object.keys(book.budgets).filter((c) => (book.budgets[c] ?? 0) > 0)
+
+  return (
+    <div className="mx-auto max-w-[1220px] px-4 pb-12 sm:px-8 sm:pb-16">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-hair py-6">
+        <div>
+          <h2 className="font-display text-[30px] leading-none font-medium tracking-[-0.02em]">The ledger</h2>
+          <p className="mt-1.5 text-[12.5px] text-ink-soft">
+            {business ? 'Revenue, cost of sales and running costs.' : 'Every line, in order.'}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month" className="w-[150px]">
+            {monthOptions.map((m) => (
+              <option key={m} value={m}>
+                {monthLabel(m)}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+
+      <div className="grid gap-x-10 gap-y-8 py-6 lg:grid-cols-[1fr_320px]">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[180px] flex-1">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-faint" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search descriptions"
+                aria-label="Search the ledger"
+                className="pl-8"
+              />
+            </div>
+            <Segmented
+              label="Entry type"
+              value={type}
+              onChange={setType}
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'income', label: business ? 'Revenue' : 'In' },
+                { value: 'expense', label: business ? 'Costs' : 'Out' },
+              ]}
+            />
+            <Select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              aria-label="Category"
+              className="w-[136px]"
+            >
+              <option value="all">All categories</option>
+              {categories.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Select>
+            <button
+              type="button"
+              onClick={() => setShowRecurring((v) => !v)}
+              aria-pressed={showRecurring}
+              className={`focusable flex h-9 items-center gap-1.5 rounded-[3px] border px-2.5 text-[12px] transition-colors ${
+                showRecurring
+                  ? 'border-pine/40 bg-pine/[0.07] text-pine'
+                  : 'border-hair bg-card text-faint hover:text-ink'
+              }`}
+            >
+              <SlidersHorizontal className="size-3.5" />
+              Recurring
+            </button>
+          </div>
+
+          <div className="mt-6">
+            {groups.length === 0 ? (
+              <div className="rounded-[3px] border border-dashed border-hair px-5 py-10">
+                <p className="font-display text-[17px]">No lines match that filter.</p>
+                <p className="mt-1 text-[13px] text-muted-foreground">
+                  Try a different month, clear the search, or write the first line for {monthLabel(month)}.
+                </p>
+                <button
+                  onClick={() => onNew(`${month}-15`)}
+                  className="mt-3 text-[12.5px] text-pine underline decoration-pine/30 underline-offset-4 hover:decoration-pine"
+                >
+                  Write a line for {monthLabel(month)}
+                </button>
+              </div>
+            ) : (
+              groups.map(([key, dayRows]) => {
+                const day = key.split('·')[1]
+                return (
+                  <div key={key} className="mb-1">
+                    <div className="flex items-baseline gap-3 border-b border-ink/20 pb-1 pt-4">
+                      <span className="font-display text-[15px] text-ink">{day}</span>
+                      <span className="text-[11.5px] text-faint">{monthLabel(month)}</span>
+                    </div>
+                    {dayRows.map((r) => (
+                      <button
+                        key={r.key}
+                        type="button"
+                        disabled={r.recurring}
+                        onClick={() => {
+                          const entry = book.entries.find((e) => e.id === r.key)
+                          if (entry) onEdit(entry)
+                        }}
+                        className={`focusable ledger-row flex w-full items-baseline gap-3 border-b border-hair/60 py-2.5 text-left ${
+                          r.recurring ? 'cursor-default' : ''
+                        }`}
+                      >
+                        <span className="w-[52px] shrink-0 truncate text-[11px] text-faint">
+                          {r.category}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline gap-2">
+                            <span className="truncate text-[13.5px] text-ink">{r.label}</span>
+                            {r.recurring && (
+                              <span className="shrink-0 rounded-[2px] border border-hair px-1 py-px text-[9.5px] tracking-wide text-faint uppercase">
+                                recurring
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                        <span
+                          className={`num shrink-0 text-[13px] ${
+                            r.type === 'income' ? 'text-pine' : 'text-ink'
+                          }`}
+                        >
+                          {r.type === 'income' ? '+' : '−'}
+                          {smartMoney(r.amount).replace('−', '')}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )
+              })
+            )}
+          </div>
+        </div>
+
+        <aside className="flex flex-col gap-6 lg:border-l lg:border-hair lg:pl-7">
+          <div>
+            <h3 className="text-[11.5px] font-medium tracking-[0.02em] text-faint uppercase">{monthLabel(month)}</h3>
+            <dl className="mt-3 flex flex-col">
+              <Row label="Opening balance" value={smartMoney(balanceAt(book, addMonths(month, -1)))} muted />
+              <Row label={business ? 'Revenue' : 'Money in'} value={smartMoney(s.income)} tone="pine" />
+              <Row label={business ? 'Costs' : 'Money out'} value={smartMoney(s.spent + s.upcoming)} />
+              {!business && <Row label="Set aside for goals" value={money(s.savings)} muted />}
+              <div className="mt-1 flex items-baseline justify-between border-t border-ink/25 pt-2">
+                <dt className="text-[12.5px] font-medium">Movement</dt>
+                <dd className={`num text-[14px] ${s.net >= 0 ? 'text-pine' : 'text-brick'}`}>
+                  {smartSigned(s.net)}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div>
+            <h3 className="text-[11.5px] font-medium tracking-[0.02em] text-faint uppercase">
+              {business ? 'Against running-cost budgets' : 'Against plan'}
+            </h3>
+            <div className="mt-3 flex flex-col gap-3">
+              {spentCategories.map((cat) => {
+                const cap = book.budgets[cat]
+                const spent =
+                  book.entries
+                    .filter((e) => e.type === 'expense' && e.category === cat && monthOf(e.date) === month)
+                    .reduce((a, e) => a + e.amount, 0) +
+                  book.recurring
+                    .filter((r) => r.active && r.type === 'expense' && r.category === cat)
+                    .filter((r) => {
+                      const [y, m] = month.split('-').map(Number)
+                      const [sy, sm] = r.startMonth.split('-').map(Number)
+                      const gap = (y - sy) * 12 + (m - sm)
+                      if (gap < 0) return false
+                      return r.frequency === 'monthly' || (r.frequency === 'quarterly' && gap % 3 === 0) || (r.frequency === 'annual' && gap % 12 === 0)
+                    })
+                    .reduce((a, r) => a + r.amount, 0)
+                const pct = (spent / cap) * 100
+                if (spent === 0) return null
+                return (
+                  <div key={cat}>
+                    <div className="flex justify-between text-[11.5px]">
+                      <span className="text-ink-soft">{cat}</span>
+                      <span className={`num ${pct > 100 ? 'text-brick' : 'text-faint'}`}>{Math.round(pct)}%</span>
+                    </div>
+                    <Track className="mt-1" value={pct} tone={pct > 100 ? 'brick' : pct > 85 ? 'ochre' : 'pine'} />
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-[3px] bg-paper-deep/70 px-3.5 py-3">
+            <p className="text-[11.5px] leading-relaxed text-ink-soft">
+              {book.entries.length} written lines and {book.recurring.length} recurring rules are
+              feeding this book. Recurring rules are marked and can be changed under{' '}
+              <span className="text-ink">The year ahead</span>.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  )
+}
+
+function Row({ label, value, muted, tone }: { label: string; value: string; muted?: boolean; tone?: 'pine' }) {
+  return (
+    <div className="flex items-baseline justify-between py-[5px]">
+      <dt className={`text-[12.5px] ${muted ? 'text-faint' : 'text-ink-soft'}`}>{label}</dt>
+      <dd className={`num text-[12.5px] ${tone === 'pine' ? 'text-pine' : muted ? 'text-faint' : 'text-ink'}`}>{value}</dd>
+    </div>
+  )
+}
+
+function monthRange(book: Book, count: number) {
+  const start = book.openingMonth
+  const out: string[] = []
+  const now = todayISO().slice(0, 7)
+  const [y, m] = now.split('-').map(Number)
+  const d = new Date(y, m - 1 - 1, 1)
+  const from = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  const begin = from < start ? start : from
+  const [by, bm] = begin.split('-').map(Number)
+  for (let i = 0; i < count; i++) {
+    const dd = new Date(by, bm - 1 + i, 1)
+    out.push(`${dd.getFullYear()}-${String(dd.getMonth() + 1).padStart(2, '0')}`)
+  }
+  return out
+}
+
+export { monthRange }
