@@ -1,26 +1,31 @@
 #!/usr/bin/env sh
-# Pushes this workspace's commits to the GitHub repo configured in .git-remote.
+# Sends this workspace's commits to GitHub so Cloudflare rebuilds the site.
 #
-# The workspace is a normal git repo; only the remote URL and the SSH key are
-# local. Run this from the workspace or let an assistant run it after changes.
+#   bun run push
+#
+# The remote and the key are local only: `.git-remote` holds the repo URL and
+# `~/.ssh/folio_deploy` the deploy key (repo Settings → Deploy keys, write access).
 set -e
 cd "$(dirname "$0")/.."
 
-if [ ! -f .git-remote ]; then
-  echo "No remote configured. Write the repo URL into .git-remote as:"
-  echo "  git@github.com:YOUR-NAME/folio.git"
+REMOTE=$(cat .git-remote 2>/dev/null || echo "")
+if [ -z "$REMOTE" ]; then
+  echo "No repo configured. Put the SSH URL in .git-remote, e.g."
+  echo "  git@github.com:your-name/folio.git"
   exit 1
 fi
 
-REMOTE=$(cat .git-remote)
 export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/folio_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
 
-git remote remove origin 2>/dev/null || true
-git remote add origin "$REMOTE"
-
-# GitHub requires a user identity; this one is local to the workspace.
 git config user.email >/dev/null 2>&1 || git config user.email "folio@workspace"
 git config user.name >/dev/null 2>&1 || git config user.name "Folio workspace"
 
-echo "Pushing to $REMOTE"
-git push -u origin main
+git remote get-url origin >/dev/null 2>&1 || git remote add origin "$REMOTE"
+git remote set-url origin "$REMOTE"
+
+if [ -n "$(git status --porcelain)" ]; then
+  git add -A
+  git commit -qm "${1:-Update from the Folio workspace}" || true
+fi
+
+git push -u origin "$(git rev-parse --abbrev-ref HEAD)"
