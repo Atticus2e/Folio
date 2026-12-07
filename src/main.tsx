@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { Onboarding, type GoogleProfile, type OnboardingResult } from '@/components/Onboarding'
+import { ResetPasswordPage } from '@/components/ResetPassword'
 import { registerOfflineShell } from '@/lib/offline'
 import { currencyForCountry, currencyForLocale } from '@/lib/currencyGuess'
 import { CURRENCIES } from '@/lib/format'
@@ -24,8 +25,21 @@ import {
   sessionToken,
 } from '@/lib/api'
 
+/**
+ * `#/reset?code=…` is the link in the reset email. It is read from the address
+ * before anything else, because the reader has no session yet — that is the
+ * whole reason they are here.
+ */
+function readResetCode(): string {
+  const hash = window.location.hash.replace(/^#\/?/, '')
+  if (!hash.startsWith('reset')) return ''
+  const query = hash.slice(hash.indexOf('?'))
+  return new URLSearchParams(query).get('code') ?? ''
+}
+
 function Root() {
   const [settings, setSettings] = useState<Settings>(loadSettings)
+  const [resetCode, setResetCode] = useState(readResetCode)
   // the last signed-in account, so the book paints before /api/me answers
   const [account, setAccount] = useState<Account | null>(cachedAccount)
   const [token, setToken] = useState<string>(sessionToken)
@@ -39,6 +53,12 @@ function Root() {
     applySettingsToDocument(settings)
     configureMoney(settings.currency, settings.hideCents)
   }, [settings])
+
+  useEffect(() => {
+    const onHash = () => setResetCode(readResetCode())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
 
   // paint the saved theme before the first complete frame
   useState(() => applySettingsToDocument(settings))
@@ -264,6 +284,18 @@ function Root() {
     if (kind === 'business' && business) {
       setSettings((s) => ({ ...s, household: business.name }))
     }
+  }
+
+  if (resetCode) {
+    return (
+      <ResetPasswordPage
+        code={resetCode}
+        onDone={() => {
+          window.history.replaceState(null, '', window.location.pathname)
+          setResetCode('')
+        }}
+      />
+    )
   }
 
   if (checking) {

@@ -227,3 +227,20 @@
 - The ledger relabels the payment entry as the bill and shows "✓ Paid";
   clicking it undoes the payment. The row badge is a sibling of the row button,
   never inside it — a button inside a button swallows its own clicks.
+
+## Password reset (2026-12)
+- `worker/passwordReset.ts` holds `POST /api/auth/forgot` and
+  `POST /api/auth/reset`. Codes are 32 random bytes, stored only as SHA-256,
+  single use, 60 minutes, and one live code per account (asking again replaces
+  the old link).
+- The forgot reply is identical for unknown addresses, Google accounts and real
+  accounts, so the form cannot be used to discover who has an account.
+- Resetting deletes every session for that account.
+- Delivery is Resend when `RESEND_API_KEY` is set; otherwise the link is logged
+  by the Worker and never appears in the HTTP response.
+- Client: "Forgot your password?" on the sign-in form (`Onboarding`, step
+  `forgot`), and `/#/reset?code=…` renders `ResetPasswordPage` before any session
+  check in `main.tsx`. The code is dropped from the address when the password is
+  changed, so a refresh cannot replay a used link.
+- Errors are JSON `{ error }` like the rest of the API; the client wrapper reads
+  that field and a text body would lose the reason.

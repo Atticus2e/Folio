@@ -132,6 +132,19 @@ export const api = {
   signIn: (email: string, password: string) =>
     request<Session>('/api/auth/login', { method: 'POST', body: { email, password } }),
 
+  /** Always succeeds, whether or not the address has an account. */
+  forgotPassword: (email: string) =>
+    request<{ ok: true; message: string }>('/api/auth/forgot', {
+      method: 'POST',
+      body: { email },
+    }),
+
+  resetPassword: (code: string, password: string) =>
+    request<{ ok: true; message: string }>('/api/auth/reset', {
+      method: 'POST',
+      body: { code, password },
+    }),
+
   google: (credential: string, input: { kind: Account['kind']; business?: BusinessProfile }) =>
     request<Session>('/api/auth/google', {
       method: 'POST',

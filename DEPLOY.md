@@ -140,6 +140,29 @@ The server verifies Google tokens itself, so no extra service is involved.
 
 Nothing else is required. The client never sees a password or a token secret.
 
+## Password reset email (optional but recommended)
+
+Without a mail provider the reset link is written to the Worker log instead of
+being emailed, so "Forgot your password?" looks like it worked but nothing
+arrives. One provider key turns it into real email.
+
+1. Make a free account at <https://resend.com> and add the sending domain under
+   **Domains** (or use their test domain for a first try, which can only send to
+   your own address).
+2. **API Keys → Create API Key**. Copy it — it starts with `re_`.
+3. Cloudflare dashboard → **Workers & Pages → folio → Settings → Variables and
+   Secrets**:
+   - Add a **secret** named `RESEND_API_KEY` with the key.
+   - Add a **plain text** variable `MAIL_FROM` such as
+     `Folio <no-reply@yourdomain.com>`. It must be an address on the domain you
+     verified in step 1.
+4. Save. The next reset request sends a real email.
+
+What a reset link does: works once, expires after an hour, and signing in
+anywhere else is ended when the password changes. Asking twice invalidates the
+first link. Google-only accounts get the same "check your email" reply but no
+link, because they have no password to reset.
+
 ## Connecting the phone apps
 
 The iOS and Android builds load bundled files, so they need the published

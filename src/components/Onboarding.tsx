@@ -5,6 +5,7 @@ import { Field, Input } from '@/components/ui/field'
 import { BRAND } from '@/lib/brand'
 import { Wordmark } from '@/components/Wordmark'
 import { GoogleButton } from '@/components/GoogleButton'
+import { api } from '@/lib/api'
 import {
   BUSINESS_MODELS,
   type AccountKind,
@@ -31,7 +32,7 @@ export interface OnboardingResult {
   google?: GoogleProfile
 }
 
-type Step = 'welcome' | 'identify' | 'needs' | 'business' | 'review'
+type Step = 'welcome' | 'identify' | 'forgot' | 'needs' | 'business' | 'review'
 
 /**
  * First run. Say who you are, choose what you are planning for, and (for a
@@ -70,6 +71,10 @@ export function Onboarding({
   const [tracksCogs, setTracksCogs] = useState(true)
   const [targetMargin, setTargetMargin] = useState('20')
   const [localError, setLocalError] = useState<string | null>(null)
+  // Reset is a request, not a step you can complete here: the reply is
+  // deliberately the same whether or not the address has an account.
+  const [resetSent, setResetSent] = useState(false)
+  const [resetBusy, setResetBusy] = useState(false)
 
   const google = pendingGoogle
   const shownError = localError ?? error
@@ -95,6 +100,22 @@ export function Onboarding({
       return
     }
     setStep('needs')
+  }
+
+  async function sendReset() {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return setLocalError('That email address looks incomplete.')
+    }
+    setResetBusy(true)
+    setLocalError(null)
+    try {
+      await api.forgotPassword(email.trim().toLowerCase())
+      setResetSent(true)
+    } catch {
+      setLocalError('That could not be sent. Try again in a moment.')
+    } finally {
+      setResetBusy(false)
+    }
   }
 
   function checkNeeds() {
@@ -234,20 +255,24 @@ export function Onboarding({
 
         {/* ---------- right: the form ---------- */}
         <div className="panel rounded-[6px] border border-hair bg-card p-4 sm:p-6">
-          <div className="flex items-center gap-1.5" aria-hidden="true">
-            {Array.from({ length: barCount }).map((_, i) => (
-              <span
-                key={i}
-                className="h-[3px] flex-1 rounded-full"
-                style={{
-                  background: i <= barIndex ? 'var(--db-pine)' : 'var(--db-hair)',
-                  opacity: i <= barIndex ? 1 : 0.7,
-                }}
-              />
-            ))}
-          </div>
+          {step !== 'forgot' && (
+            <>
+              <div className="flex items-center gap-1.5" aria-hidden="true">
+                {Array.from({ length: barCount }).map((_, i) => (
+                  <span
+                    key={i}
+                    className="h-[3px] flex-1 rounded-full"
+                    style={{
+                      background: i <= barIndex ? 'var(--db-pine)' : 'var(--db-hair)',
+                      opacity: i <= barIndex ? 1 : 0.7,
+                    }}
+                  />
+                ))}
+              </div>
 
-          <p className="mt-3 text-[11px] text-faint">{stepLabel}</p>
+              <p className="mt-3 text-[11px] text-faint">{stepLabel}</p>
+            </>
+          )}
 
           {step === 'welcome' && (
             <div>
@@ -382,6 +407,22 @@ export function Onboarding({
                 {!busy && <ArrowRight className="size-3.5" />}
               </Button>
 
+              {mode === 'signin' && (
+                <p className="mt-2 text-center text-[11px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLocalError(null)
+                      setResetSent(false)
+                      setStep('forgot')
+                    }}
+                    className="text-faint underline decoration-hair underline-offset-4 hover:text-ink hover:decoration-ink/40"
+                  >
+                    Forgot your password?
+                  </button>
+                </p>
+              )}
+
               <p className="mt-3 text-center text-[11px] text-faint">
                 {mode === 'signin' ? 'No account yet? ' : 'Already have an account? '}
                 <button
@@ -395,6 +436,77 @@ export function Onboarding({
                   {mode === 'signin' ? 'Create one' : 'Sign in'}
                 </button>
               </p>
+            </div>
+          )}
+
+          {step === 'forgot' && (
+            <div>
+              <StepBack
+                onClick={() => {
+                  setLocalError(null)
+                  setStep('identify')
+                }}
+              />
+              <h2 className="mt-2 font-display text-[24px] leading-tight text-ink">
+                {resetSent ? 'Check your email' : 'Reset your password'}
+              </h2>
+
+              {resetSent ? (
+                <>
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-soft">
+                    If <span className="text-ink">{email.trim()}</span> has an account, a link is on
+                    its way. It works once and lasts an hour.
+                  </p>
+                  <Button
+                    onClick={() => {
+                      setResetSent(false)
+                      setLocalError(null)
+                      setMode('signin')
+                      setStep('identify')
+                    }}
+                    className="mt-5 h-10 w-full gap-1.5 rounded-[4px] bg-pine text-[13px] text-primary-foreground hover:bg-pine-soft"
+                  >
+                    Back to sign in
+                    <ArrowRight className="size-3.5" />
+                  </Button>
+                </>
+              ) : (
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    void sendReset()
+                  }}
+                >
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-soft">
+                    We will send a link to set a new one. Your book is not touched.
+                  </p>
+                  <div className="mt-4">
+                    <Field label="Email" htmlFor="ob-email">
+                      <Input
+                        id="ob-email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="alex@studio.co"
+                        autoComplete="email"
+                        autoFocus
+                      />
+                    </Field>
+                  </div>
+
+                  <ErrorLine message={shownError} />
+
+                  <Button
+                    type="submit"
+                    disabled={resetBusy}
+                    className="mt-4 h-10 w-full gap-1.5 rounded-[4px] bg-pine text-[13px] text-primary-foreground hover:bg-pine-soft"
+                  >
+                    {resetBusy ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                    Send the link
+                    {!resetBusy && <ArrowRight className="size-3.5" />}
+                  </Button>
+                </form>
+              )}
             </div>
           )}
 

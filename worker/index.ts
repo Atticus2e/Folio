@@ -13,11 +13,16 @@
  */
 
 import { ensureSchema } from './schema'
+import { forgotPassword, resetPassword } from './passwordReset'
 
 export interface Env {
   DB: D1Database
   /** Optional: required only for Google sign-in. */
   GOOGLE_CLIENT_ID?: string
+  /** Optional: enables password-reset emails. Without it, links are logged. */
+  RESEND_API_KEY?: string
+  /** Optional: the From address those emails are sent as. */
+  MAIL_FROM?: string
 }
 
 const SESSION_DAYS = 30
@@ -383,6 +388,12 @@ export default {
 
         case 'POST /api/account/password':
           return await changePassword(request, env)
+
+        case 'POST /api/auth/forgot':
+          return await forgotPassword(request, env)
+
+        case 'POST /api/auth/reset':
+          return await resetPassword(request, env)
 
         case 'DELETE /api/account':
           return await deleteAccount(request, env)
