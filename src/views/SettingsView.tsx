@@ -240,6 +240,7 @@ export function SettingsView({
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.code} — {c.name}
+                    {c.note ? ` (${c.note})` : ''}
                   </option>
                 ))}
               </select>

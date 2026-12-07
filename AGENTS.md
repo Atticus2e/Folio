@@ -190,3 +190,14 @@
   `recurringAmountIn`, toggled by Skip/Skipped on the Ahead rows.
 - Ledger search has an All months toggle; group headings show the right month.
 - Deleting a line offers Undo for 8 seconds (App.tsx holds the removed entry).
+
+## Currencies (2026-12)
+- `CURRENCIES` in `src/lib/format.ts` holds 50 codes, grouped in the select by
+  region (common three, Gulf/Middle East, Asia-Pacific, Americas, Europe,
+  Africa). AED is present as requested. `locale` sets punctuation and symbol
+  position, so keep it accurate when adding one.
+- `ZERO_DECIMAL` (JPY, KRW, VND, CLP, IDR) and `THREE_DECIMAL` (KWD, BHD, OMR,
+  JOD) override the two-place default. A dinar always shows three places: 1.234
+  rounded to 1 is a different amount, not a display choice.
+- The Settings select shows `CODE — Name (symbol)`, so a code like AED is
+  recognisable without knowing it.
