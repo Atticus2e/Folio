@@ -68,17 +68,19 @@ function Root() {
       )
     }
 
-    const fromLocale = currencyForLocale(
-      navigator.language || 'en-US',
-      CURRENCIES.map((c) => c.code),
-    )
-    adopt(fromLocale)
-
+    // The server knows the country from Cloudflare, which is a better signal
+    // than the browser's language. Only fall back to the locale when the
+    // request fails or the country has no currency of its own.
     api
       .config()
-      .then((cfg) => adopt(currencyForCountry(cfg.country)))
+      .then((cfg) => {
+        const fromCountry = currencyForCountry(cfg.country)
+        if (fromCountry) return adopt(fromCountry)
+        return adopt(currencyForLocale(navigator.language || 'en-US', CURRENCIES.map((c) => c.code)))
+      })
       .catch(() => {
-        /* offline or blocked: the locale guess above already ran */
+        // Offline or blocked: the locale is all that is left.
+        adopt(currencyForLocale(navigator.language || 'en-US', CURRENCIES.map((c) => c.code)))
       })
 
     return () => {
