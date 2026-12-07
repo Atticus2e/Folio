@@ -11,6 +11,7 @@ import { SettingsView } from '@/views/SettingsView'
 import { EntryDialog } from '@/components/EntryDialog'
 import { ConflictBar, SyncBadge } from '@/components/SyncBadge'
 import { useCloudBook } from '@/lib/store'
+import { onReconnect } from '@/lib/offline'
 import type { Entry, Goal } from '@/lib/types'
 import { currentMonth, monthLabel } from '@/lib/finance'
 import { configureMoney } from '@/lib/format'
@@ -50,6 +51,11 @@ function App({
   })
   const { book } = store
   const business = account.kind === 'business'
+
+  // A save that failed offline is retried the moment the connection returns,
+  // rather than waiting for the reader to notice the badge and tap it.
+  const retrySave = store.retry
+  useEffect(() => onReconnect(retrySave), [retrySave])
   const [tab, setTab] = useState<Tab>(() => {
     // Restore the tab from the address, so a reload or the back button lands
     // where the reader was. Anything unknown falls back to the first view.
@@ -76,8 +82,16 @@ function App({
   const [editing, setEditing] = useState<Entry | null>(null)
   // A date tapped in the ledger should land in the form, not be discarded.
   const [entryDate, setEntryDate] = useState<string | undefined>(undefined)
+  /** The line just deleted, held so it can be put back. */
+  const [undo, setUndo] = useState<Entry | null>(null)
 
   configureMoney(settings.currency, settings.hideCents)
+
+  useEffect(() => {
+    if (!undo) return
+    const timer = setTimeout(() => setUndo(null), 8000)
+    return () => clearTimeout(timer)
+  }, [undo])
 
   useEffect(() => {
     const onPop = () => {
@@ -185,6 +199,7 @@ function App({
             onSignOut={onSignOut}
             onCurrency={(currency) => onChange({ currency })}
             onSyncNow={store.flush}
+            onImportEntries={store.addEntries}
             onDeleteAccount={onDeleteAccount}
             onResetBook={store.resetToEmpty}
             onLoadSample={store.loadSample}
@@ -234,8 +249,48 @@ function App({
           if (exists) store.updateEntry(entry)
           else store.addEntry(entry)
         }}
-        onDelete={store.removeEntry}
+        onDelete={(id) => {
+          const removed = book.entries.find((e) => e.id === id) ?? null
+          store.removeEntry(id)
+          if (removed) setUndo(removed)
+        }}
       />
+
+      {undo && (
+        <div className="fixed inset-x-3 bottom-[calc(var(--db-safe-bottom)+4.5rem)] z-40 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[320px]">
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-[4px] border border-ink/15 bg-ink px-3.5 py-2.5 text-bg shadow-lg"
+          >
+            <span className="min-w-0 flex-1 truncate text-[12px]">Line deleted.</span>
+            <button
+              type="button"
+              onClick={() => {
+                store.addEntry({
+                  date: undo.date,
+                  description: undo.description,
+                  category: undo.category,
+                  amount: undo.amount,
+                  type: undo.type,
+                  ...(undo.cogs !== undefined ? { cogs: undo.cogs } : {}),
+                })
+                setUndo(null)
+              }}
+              className="focusable shrink-0 rounded-[2px] px-2 py-1 text-[12px] font-medium underline underline-offset-2"
+            >
+              Undo
+            </button>
+            <button
+              type="button"
+              onClick={() => setUndo(null)}
+              aria-label="Dismiss"
+              className="focusable shrink-0 px-1 text-[12px] opacity-70"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

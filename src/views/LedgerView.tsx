@@ -36,18 +36,41 @@ export function LedgerView({
   const [type, setType] = useState<'all' | 'income' | 'expense'>('all')
   const [category, setCategory] = useState('all')
   const [showRecurring, setShowRecurring] = useState(true)
+  // Searching one month at a time misses the question people actually ask
+  // ("when did I last pay this?"), so search can widen to every month.
+  const [allMonths, setAllMonths] = useState(false)
 
   const s = summaryFor(book, month)
   const filtered = query.trim() !== '' || type !== 'all' || category !== 'all'
 
   const rows = useMemo(() => {
-    const base = monthLines(book, month)
+    const base = allMonths
+      ? book.entries
+          .filter((e) => {
+            const text = query.trim().toLowerCase()
+            return (
+              (!text || e.description.toLowerCase().includes(text)) &&
+              (type === 'all' || e.type === type) &&
+              (category === 'all' || e.category === category)
+            )
+          })
+          .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+          .map((e) => ({
+            key: e.id,
+            date: e.date,
+            label: e.description,
+            category: e.category,
+            amount: e.amount,
+            type: e.type,
+            recurring: false,
+          }))
+      : monthLines(book, month)
     const filter = (r: { label: string; category: string; type: string }) =>
       (type === 'all' || r.type === type) &&
       (category === 'all' || r.category === category) &&
       (!query.trim() || r.label.toLowerCase().includes(query.trim().toLowerCase()))
     return base.filter((r) => (r.recurring ? showRecurring && filter(r) : filter(r)))
-  }, [book, month, type, category, query, showRecurring])
+  }, [book, month, type, category, query, showRecurring, allMonths])
 
   const groups = useMemo(() => {
     const map = new Map<string, typeof rows>()
@@ -112,6 +135,18 @@ export function LedgerView({
                 className="pl-8"
               />
             </div>
+            <button
+              type="button"
+              onClick={() => setAllMonths((v) => !v)}
+              aria-pressed={allMonths}
+              className={`focusable flex h-9 shrink-0 items-center rounded-[3px] border px-2.5 text-[12px] transition-colors ${
+                allMonths
+                  ? 'border-pine/40 bg-pine/[0.07] text-pine'
+                  : 'border-hair bg-card text-faint hover:text-ink'
+              }`}
+            >
+              All months
+            </button>
             <Segmented
               label="Entry type"
               value={type}
@@ -165,6 +200,7 @@ export function LedgerView({
                         setQuery('')
                         setType('all')
                         setCategory('all')
+                        setAllMonths(false)
                       }}
                       className="focusable mt-3 text-[12.5px] text-pine underline decoration-pine/30 underline-offset-4 hover:decoration-pine"
                     >
@@ -173,7 +209,9 @@ export function LedgerView({
                   </>
                 ) : (
                   <>
-                    <p className="font-display text-[17px]">Nothing written in {monthLabel(month)} yet.</p>
+                    <p className="font-display text-[17px]">
+                      {allMonths ? 'Nothing written yet.' : `Nothing written in ${monthLabel(month)} yet.`}
+                    </p>
                     <p className="mt-1 text-[13px] text-muted-foreground">
                       A line is one purchase, bill or payment — the book builds itself from these.
                     </p>
@@ -194,7 +232,9 @@ export function LedgerView({
                   <div key={key} className="mb-1">
                     <div className="flex items-baseline gap-3 border-b border-ink/20 pb-1 pt-4">
                       <span className="font-display text-[15px] text-ink">{day}</span>
-                      <span className="text-[11.5px] text-faint">{monthLabel(month)}</span>
+                      <span className="text-[11.5px] text-faint">
+                        {allMonths ? monthLabel(key.slice(0, 7)) : monthLabel(month)}
+                      </span>
                     </div>
                     {dayRows.map((r) => (
                       <button

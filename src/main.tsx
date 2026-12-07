@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { Onboarding, type GoogleProfile, type OnboardingResult } from '@/components/Onboarding'
+import { registerOfflineShell } from '@/lib/offline'
 import { InstallHint } from '@/components/InstallHint'
 import {
   DEFAULT_SETTINGS,
@@ -266,6 +267,8 @@ function Root() {
     />
   )
 }
+
+registerOfflineShell()
 
 const root = document.getElementById('root')
 

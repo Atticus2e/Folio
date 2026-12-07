@@ -167,3 +167,26 @@
 - The repo was created by web uploads, so it also carries `android/`, `ios/` and
   `store-assets/`. Keep them: they are the phone projects. Do not "replace" the
   repo with a fresh tree — that would delete them.
+
+## Bank import and offline (done)
+
+- `src/lib/import.ts` reads bank CSVs: detects delimiter, header row and columns
+  from content plus header names, handles DMY/MDY, `1.234,56`, `(45.00)`, debit
+  and credit columns, and a DEBIT/CREDIT `Type` column. `detectMapping` returns
+  a mapping the reader can correct in the UI.
+- `src/components/ImportDialog.tsx` is the three-step flow (pick → map → review).
+  Duplicates are filtered by `fingerprint(date, description, amount)`, so
+  importing the same file twice adds nothing. Bulk add is `store.addEntries`.
+- Imported lines land in one of two categories chosen at review time (default
+  Other / Other income, or Overhead / Sales for a business book).
+- `public/sw.js` caches only the shell; `/api/` is never intercepted. Verified by
+  killing the server, not by emulated offline. `registerOfflineShell` skips dev
+  and the native shell.
+- `onReconnect` (src/lib/offline.ts) retries an unsaved book on `online` and on
+  tab focus; `store.retry` bumps `edition`, which re-runs the load effect.
+- The masthead's old hardcoded "Saved to your account" was removed; only
+  `SyncBadge` reports status now.
+- Recurring rules take `skipped: string[]` (YYYY-MM), honoured by
+  `recurringAmountIn`, toggled by Skip/Skipped on the Ahead rows.
+- Ledger search has an All months toggle; group headings show the right month.
+- Deleting a line offers Undo for 8 seconds (App.tsx holds the removed entry).

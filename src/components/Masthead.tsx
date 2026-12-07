@@ -88,7 +88,6 @@ export function Masthead({
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <span className="hidden text-[12px] text-faint md:block">Saved to your account</span>
           <ThemeShortcut theme={theme} onTheme={onTheme} />
           {sync}
           <AccountMenu

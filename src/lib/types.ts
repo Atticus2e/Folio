@@ -22,6 +22,12 @@ export interface Recurring {
   day: number // 1-31
   startMonth: string // YYYY-MM
   active: boolean
+  /**
+   * Months (YYYY-MM) this rule does not apply to: paid early, cancelled, or a
+   * bill that simply did not arrive. Kept on the rule so the forecast stays
+   * honest without deleting the rule itself.
+   */
+  skipped?: string[]
   /** Business only: direct cost incurred each time this income lands. */
   cogs?: number
 }

@@ -288,6 +288,12 @@ export function useCloudBook({
   /* ---------- typed actions, unchanged shape from the local store ---------- */
 
   const addEntry = useCallback((entry: Omit<Entry, 'id'>) => update((b) => ({ ...b, entries: [...b.entries, { ...entry, id: uid() }] })), [update])
+  /** Adds many lines at once — a whole statement — as a single save. */
+  const addEntries = useCallback(
+    (entries: Array<Omit<Entry, 'id'>>) =>
+      update((b) => ({ ...b, entries: [...b.entries, ...entries.map((e) => ({ ...e, id: uid() }))] })),
+    [update],
+  )
   const updateEntry = useCallback((entry: Entry) => update((b) => ({ ...b, entries: b.entries.map((e) => (e.id === entry.id ? entry : e)) })), [update])
   const removeEntry = useCallback((id: string) => update((b) => ({ ...b, entries: b.entries.filter((e) => e.id !== id) })), [update])
   const addRecurring = useCallback((item: Omit<Recurring, 'id'>) => update((b) => ({ ...b, recurring: [...b.recurring, { ...item, id: uid() }] })), [update])
@@ -327,6 +333,7 @@ export function useCloudBook({
     flush,
     update,
     addEntry,
+    addEntries,
     updateEntry,
     removeEntry,
     addRecurring,

@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { AlertTriangle, Building2, Check, Cloud, Download, Home, LogOut, Moon, Sun, Table2, Upload } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { AlertTriangle, Building2, Check, Cloud, Download, Home, LogOut, Moon, Sun, Table2, Upload, Landmark } from 'lucide-react'
 import { Field, Input, SectionHead, Select } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -10,8 +10,9 @@ import { BRAND } from '@/lib/brand'
 import { downloadBackup, parseBackup } from '@/lib/backup'
 import { looksLikeSampleBook } from '@/lib/finance'
 import { downloadCsv } from '@/lib/csv'
+import { ImportDialog } from '@/components/ImportDialog'
 import { api, ApiError } from '@/lib/api'
-import type { Book } from '@/lib/types'
+import type { Book, Entry } from '@/lib/types'
 import {
   BUSINESS_MODELS,
   accountLabel,
@@ -37,6 +38,7 @@ export function SettingsView({
   onRestore,
   onSyncNow,
   onDeleteAccount,
+  onImportEntries,
 }: {
   book: Book
   account: Account
@@ -54,6 +56,8 @@ export function SettingsView({
   onSyncNow: () => Promise<void>
   /** Permanently removes the account and its book from the server. */
   onDeleteAccount: (password?: string) => Promise<void>
+  /** Adds many lines at once, from a statement. */
+  onImportEntries: (entries: Array<Omit<Entry, 'id'>>) => void
 }) {
   const [confirmReset, setConfirmReset] = useState<'book' | 'sample' | 'all' | null>(null)
   // A hint only: an account created before samples became opt-in still holds
@@ -61,6 +65,7 @@ export function SettingsView({
   const sampleOnly = looksLikeSampleBook(book)
   const [restoreNote, setRestoreNote] = useState<{ ok: boolean; text: string } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const [importOpen, setImportOpen] = useState(false)
   const [household, setHousehold] = useState(settings.household)
   const [pendingCurrency, setPendingCurrency] = useState<string | null>(null)
   const sample = summaryFor(book, todayISO().slice(0, 7))
@@ -313,6 +318,20 @@ export function SettingsView({
               }
             />
             <Row
+              title="Import a bank statement"
+              body="Choose the CSV your bank exports. Lines already in the book are skipped."
+              action={
+                <Button
+                  variant="outline"
+                  className="shrink-0 gap-1.5"
+                  onClick={() => setImportOpen(true)}
+                >
+                  <Landmark className="size-3.5" />
+                  Import
+                </Button>
+              }
+            />
+            <Row
               title="Restore from a copy"
               body="Replaces this book. A file exported here also restores the account's name and business."
               action={
@@ -536,6 +555,17 @@ export function SettingsView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        book={book}
+        business={account.kind === 'business'}
+        onImport={(entries) => {
+          onImportEntries(entries)
+          setImportOpen(false)
+        }}
+      />
     </div>
   )
 }

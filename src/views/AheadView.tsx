@@ -6,6 +6,7 @@ import {
   frequencyLabel,
   money,
   monthLabel,
+  monthsActive,
   projection,
   summaryFor,
   todayISO,
@@ -50,6 +51,9 @@ export function AheadView({
 
 
   const rules = book.recurring.filter((r) => showRules === 'all' || r.type === showRules)
+  // "Skip this month" acts on the current month; other months are reachable by
+  // moving the forecast range later.
+  const skipTarget = todayISO().slice(0, 7)
   const monthlyFixedIn = book.recurring
     .filter((r) => r.active && r.type === 'income' && r.frequency === 'monthly')
     .reduce((a, r) => a + r.amount, 0)
@@ -252,6 +256,30 @@ export function AheadView({
                   {r.type === 'income' ? '+' : '−'}
                   {money(r.amount)}
                 </span>
+                {skipTarget && r.active && monthsActive(r, skipTarget) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const skipped = new Set(r.skipped ?? [])
+                      if (skipped.has(skipTarget)) skipped.delete(skipTarget)
+                      else skipped.add(skipTarget)
+                      onSaveRecurring({ ...r, skipped: [...skipped] })
+                    }}
+                    aria-pressed={r.skipped?.includes(skipTarget) ?? false}
+                    title={
+                      r.skipped?.includes(skipTarget)
+                        ? `Count this rule again in ${monthLabel(skipTarget)}`
+                        : `Leave this rule out of ${monthLabel(skipTarget)}`
+                    }
+                    className={`focusable shrink-0 rounded-[2px] px-1.5 py-1 text-[11px] ${
+                      r.skipped?.includes(skipTarget)
+                        ? 'bg-paper-deep text-ink'
+                        : 'text-faint hover:bg-paper-deep hover:text-ink'
+                    }`}
+                  >
+                    {r.skipped?.includes(skipTarget) ? 'Skipped' : 'Skip'}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {

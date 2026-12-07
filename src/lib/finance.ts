@@ -132,6 +132,7 @@ export function monthsActive(item: Recurring, month: string) {
 
 export function recurringAmountIn(item: Recurring, month: string, flex = 0) {
   if (!item.active || !monthsActive(item, month)) return 0
+  if (item.skipped?.includes(month)) return 0
   const base = item.amount
   return item.type === 'income' ? base * (1 + flex / 100) : base
 }
