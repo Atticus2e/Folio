@@ -12,7 +12,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Book, Entry, Goal, Recurring } from './types'
-import { emptyBook, seedBook, seedBusinessBook, uid } from './finance'
+import { emptyBook, recurringAmountIn, seedBook, seedBusinessBook, uid } from './finance'
 import type { AccountKind } from './accounts'
 import { api, ApiError, type BookConflict } from './api'
 
@@ -296,6 +296,55 @@ export function useCloudBook({
   )
   const updateEntry = useCallback((entry: Entry) => update((b) => ({ ...b, entries: b.entries.map((e) => (e.id === entry.id ? entry : e)) })), [update])
   const removeEntry = useCallback((id: string) => update((b) => ({ ...b, entries: b.entries.filter((e) => e.id !== id) })), [update])
+  /**
+   * Records a recurring bill as paid for a month: writes the real entry and
+   * remembers the link, so the rule stops appearing as still-due.
+   */
+  const payRecurring = useCallback(
+    (ruleId: string, month: string, date: string, amount?: number) => {
+      const rule = latest.current.recurring.find((r) => r.id === ruleId)
+      if (!rule) return
+      const value = amount ?? recurringAmountIn(rule, month)
+      const id = uid()
+      update((b) => {
+        if (b.payments?.some((p) => p.ruleId === ruleId && p.month === month)) return b
+        return {
+          ...b,
+          entries: [
+            ...b.entries,
+            {
+              id,
+              date,
+              description: rule.label,
+              category: rule.category,
+              amount: Math.abs(value),
+              type: rule.type,
+              ...(rule.cogs !== undefined ? { cogs: rule.cogs } : {}),
+            },
+          ],
+          payments: [...(b.payments ?? []), { ruleId, month, entryId: id }],
+        }
+      })
+    },
+    [update],
+  )
+
+  /** Undoes a payment: removes its entry, and the bill returns to the plan. */
+  const unpayRecurring = useCallback(
+    (ruleId: string, month: string) => {
+      update((b) => {
+        const paid = b.payments?.find((p) => p.ruleId === ruleId && p.month === month)
+        if (!paid) return b
+        return {
+          ...b,
+          entries: b.entries.filter((e) => e.id !== paid.entryId),
+          payments: (b.payments ?? []).filter((p) => !(p.ruleId === ruleId && p.month === month)),
+        }
+      })
+    },
+    [update],
+  )
+
   const addRecurring = useCallback((item: Omit<Recurring, 'id'>) => update((b) => ({ ...b, recurring: [...b.recurring, { ...item, id: uid() }] })), [update])
   const updateRecurring = useCallback((item: Recurring) => update((b) => ({ ...b, recurring: b.recurring.map((r) => (r.id === item.id ? item : r)) })), [update])
   const removeRecurring = useCallback((id: string) => update((b) => ({ ...b, recurring: b.recurring.filter((r) => r.id !== id) })), [update])
@@ -336,6 +385,8 @@ export function useCloudBook({
     addEntries,
     updateEntry,
     removeEntry,
+    payRecurring,
+    unpayRecurring,
     addRecurring,
     updateRecurring,
     removeRecurring,

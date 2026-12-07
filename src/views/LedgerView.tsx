@@ -14,6 +14,7 @@ import {
   monthOf,
   summaryFor,
   todayISO,
+  type PlannedLine,
 } from '@/lib/finance'
 import type { Book, Entry } from '@/lib/types'
 import { BUSINESS_EXPENSE_CATEGORIES, BUSINESS_INCOME_CATEGORIES } from '@/lib/business'
@@ -25,11 +26,15 @@ export function LedgerView({
   business = false,
   onEdit,
   onNew,
+  onPayRecurring,
+  onUnpayRecurring,
 }: {
   book: Book
   business?: boolean
   onEdit: (e: Entry) => void
   onNew: (date?: string) => void
+  onPayRecurring: (ruleId: string, month: string, date: string) => void
+  onUnpayRecurring: (ruleId: string, month: string) => void
 }) {
   const [month, setMonth] = useState(todayISO().slice(0, 7))
   const [query, setQuery] = useState('')
@@ -43,7 +48,7 @@ export function LedgerView({
   const s = summaryFor(book, month)
   const filtered = query.trim() !== '' || type !== 'all' || category !== 'all'
 
-  const rows = useMemo(() => {
+  const rows: PlannedLine[] = useMemo(() => {
     const base = allMonths
       ? book.entries
           .filter((e) => {
@@ -65,11 +70,30 @@ export function LedgerView({
             recurring: false,
           }))
       : monthLines(book, month)
-    const filter = (r: { label: string; category: string; type: string }) =>
+    // A bill paid from its row becomes a real entry and a payment record at
+    // once; without this the month would list it twice.
+    const linkedMap = new Map(
+      (book.payments ?? []).filter((p) => p.month === month).map((p) => [p.entryId, p]),
+    )
+    const linked = new Set(linkedMap.keys())
+    const filter = (r: PlannedLine) =>
       (type === 'all' || r.type === type) &&
       (category === 'all' || r.category === category) &&
       (!query.trim() || r.label.toLowerCase().includes(query.trim().toLowerCase()))
-    return base.filter((r) => (r.recurring ? showRecurring && filter(r) : filter(r)))
+    // `monthLines` already leaves out a rule that has been paid, so nothing is
+    // listed twice. The entry that recorded the payment is then relabelled as
+    // that bill and marked settled, so paying does not make the line vanish.
+    const visible: PlannedLine[] = base.filter((r) =>
+      r.recurring ? showRecurring && filter(r) : filter(r),
+    )
+    for (const [entryId, payment] of linkedMap) {
+      const index = visible.findIndex((r) => r.key === entryId)
+      const rule = book.recurring.find((x) => x.id === payment.ruleId)
+      if (index >= 0 && rule) {
+        visible[index] = { ...visible[index], paid: { entryId, date: visible[index].date }, rule: rule.id }
+      }
+    }
+    return visible
   }, [book, month, type, category, query, showRecurring, allMonths])
 
   const groups = useMemo(() => {
@@ -237,15 +261,15 @@ export function LedgerView({
                       </span>
                     </div>
                     {dayRows.map((r) => (
+                      <div key={r.key} className="flex items-stretch gap-2 border-b border-hair/60">
                       <button
-                        key={r.key}
                         type="button"
-                        disabled={r.recurring}
+                        disabled={r.recurring || Boolean(r.paid)}
                         onClick={() => {
                           const entry = book.entries.find((e) => e.id === r.key)
                           if (entry) onEdit(entry)
                         }}
-                        className={`focusable ledger-row flex w-full items-baseline gap-3 border-b border-hair/60 py-2.5 text-left ${
+                        className={`focusable ledger-row flex min-w-0 flex-1 items-baseline gap-3 py-2.5 text-left ${
                           r.recurring ? 'cursor-default' : ''
                         }`}
                       >
@@ -271,6 +295,28 @@ export function LedgerView({
                           {smartMoney(r.amount).replace('−', '')}
                         </span>
                       </button>
+                      {r.paid ? (
+                        <button
+                          type="button"
+                          onClick={() => onUnpayRecurring(r.rule!, month)}
+                          title="Paid. Click to undo the payment."
+                          className="focusable shrink-0 self-center rounded-[2px] bg-pine/[0.09] px-1.5 py-0.5 text-[10.5px] text-pine hover:bg-pine/[0.15]"
+                        >
+                          ✓ Paid
+                        </button>
+                      ) : (
+                        r.rule && (
+                          <button
+                            type="button"
+                            onClick={() => onPayRecurring(r.rule!, month, r.date)}
+                            title={`Record ${r.label} as paid on ${r.date}`}
+                            className="focusable shrink-0 self-center rounded-[2px] border border-hair px-1.5 py-0.5 text-[10.5px] text-pine hover:border-pine/40 hover:bg-pine/[0.06]"
+                          >
+                            Paid
+                          </button>
+                        )
+                      )}
+                      </div>
                     ))}
                   </div>
                 )

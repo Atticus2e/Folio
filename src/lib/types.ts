@@ -42,6 +42,20 @@ export interface Goal {
   kind: string
 }
 
+/**
+ * A recurring rule paid for a particular month, with the line that recorded it.
+ *
+ * Kept separately from `entries` because the payment is a fact (this bill was
+ * paid on this date, for this much) while the rule is a plan. Deleting the
+ * entry puts the bill back into the month's plan, which is what "undo a
+ * payment" should mean.
+ */
+export interface RecurringPayment {
+  ruleId: string
+  month: string // YYYY-MM
+  entryId: string
+}
+
 export interface Book {
   version: 1
   openingMonth: string
@@ -51,6 +65,8 @@ export interface Book {
   recurring: Recurring[]
   goals: Goal[]
   incomeFlex: number // percent adjustment for forecast income
+  /** Bills already paid, by rule and month. Optional so old books stay valid. */
+  payments?: RecurringPayment[]
 }
 
 export interface MonthSummary {

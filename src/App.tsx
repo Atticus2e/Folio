@@ -169,7 +169,14 @@ function App({
           />
         )}
         {view === 'ledger' && (
-          <LedgerView book={book} business={business} onEdit={openEdit} onNew={openNew} />
+          <LedgerView
+            book={book}
+            business={business}
+            onEdit={openEdit}
+            onNew={openNew}
+            onPayRecurring={store.payRecurring}
+            onUnpayRecurring={store.unpayRecurring}
+          />
         )}
         {view === 'ahead' && (
           <AheadView

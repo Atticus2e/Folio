@@ -1,4 +1,4 @@
-import type { Book, Entry, EntryType, Frequency, Goal, MonthSummary, Recurring } from './types'
+import type { Book, Entry, EntryType, Frequency, Goal, MonthSummary, Recurring, RecurringPayment } from './types'
 import { money, smartMoney, smartSigned, compactMoney, currencySymbol } from './format'
 
 export { money, smartMoney, smartSigned, compactMoney, currencySymbol }
@@ -169,6 +169,9 @@ export function summaryFor(book: Book, month: string, flex = 0): MonthSummary {
   for (const r of book.recurring) {
     const amount = recurringAmountIn(r, month, flex)
     if (!amount) continue
+    // Paying a bill adds a real entry; the rule must not also count, or the
+    // month would show the bill twice.
+    if (paymentFor(book, r.id, month)) continue
     if (r.type === 'income') income += amount
     else if (recurringDate(r, month) <= today || month < today.slice(0, 7)) spent += amount
     else upcoming += amount
@@ -257,6 +260,15 @@ export interface PlannedLine {
   amount: number
   type: EntryType
   recurring: boolean
+  /** The rule behind a recurring line, so it can be marked paid from the row. */
+  rule?: string
+  /** A payment already recorded for this rule this month. */
+  paid?: { entryId: string; date: string }
+}
+
+/** The payment recorded for a rule in a month, if any. */
+export function paymentFor(book: Book, ruleId: string, month: string): RecurringPayment | null {
+  return book.payments?.find((p) => p.ruleId === ruleId && p.month === month) ?? null
 }
 
 export function monthLines(book: Book, month: string, flex = 0): PlannedLine[] {
@@ -274,6 +286,9 @@ export function monthLines(book: Book, month: string, flex = 0): PlannedLine[] {
   for (const r of book.recurring) {
     const amount = recurringAmountIn(r, month, flex)
     if (!amount) continue
+    const paid = paymentFor(book, r.id, month)
+    // A paid bill is not still planned; its entry already counts in the month.
+    if (paid) continue
     lines.push({
       key: `r-${r.id}`,
       date: recurringDate(r, month),
@@ -282,6 +297,7 @@ export function monthLines(book: Book, month: string, flex = 0): PlannedLine[] {
       amount,
       type: r.type,
       recurring: true,
+      rule: r.id,
     })
   }
   return lines.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))

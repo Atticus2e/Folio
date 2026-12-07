@@ -216,3 +216,14 @@
   the app before it has shown them anything, and a wrong guess costs one tap.
 - A VPN or corporate gateway can give the wrong country; that is why this is a
   suggestion and not a setting.
+
+## Recurring bills marked paid (2026-12)
+- `Book.payments?: RecurringPayment[]` links a rule+month to the entry that
+  recorded the payment. Optional, so older books stay valid.
+- `store.payRecurring` writes the entry and the link in one update;
+  `unpayRecurring` removes both, returning the bill to the plan.
+- `monthLines` and `summaryFor` both skip a rule that `paymentFor` reports as
+  paid, so paying never counts the bill twice.
+- The ledger relabels the payment entry as the bill and shows "✓ Paid";
+  clicking it undoes the payment. The row badge is a sibling of the row button,
+  never inside it — a button inside a button swallows its own clicks.
