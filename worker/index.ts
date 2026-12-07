@@ -313,6 +313,13 @@ function checkBook(document: unknown) {
 
 /* ---------- routes ---------- */
 
+/** Cloudflare attaches the visitor's country to every request as `cf.country`. */
+function requestCountry(request: Request): string | null {
+  const cf = (request as Request & { cf?: { country?: string } }).cf
+  const country = cf?.country
+  return typeof country === 'string' && /^[A-Z]{2}$/.test(country) ? country : null
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
@@ -340,9 +347,14 @@ export default {
         case 'GET /api/config':
           // The client id is public by design; it is the browser that shows the
           // Google button. The secret, if any, never leaves the server.
+          //
+          // `country` is Cloudflare's read on where the request came from. It is
+          // used only to suggest a starting currency — a suggestion the reader
+          // can ignore, so its accuracy is not load-bearing.
           return json({
             google: Boolean(env.GOOGLE_CLIENT_ID),
             googleClientId: env.GOOGLE_CLIENT_ID ?? '',
+            country: requestCountry(request),
           })
 
         case 'POST /api/auth/signup':

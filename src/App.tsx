@@ -197,7 +197,7 @@ function App({
             onAccountChange={onAccountChange}
             onSwitchKind={onSwitchKind}
             onSignOut={onSignOut}
-            onCurrency={(currency) => onChange({ currency })}
+            onCurrency={(currency) => onChange({ currency, currencyChosen: true })}
             onSyncNow={store.flush}
             onImportEntries={store.addEntries}
             onDeleteAccount={onDeleteAccount}

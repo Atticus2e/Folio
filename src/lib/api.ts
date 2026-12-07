@@ -118,7 +118,8 @@ export interface Session {
 }
 
 export const api = {
-  config: () => request<{ google: boolean; googleClientId: string }>('/api/config'),
+  config: () =>
+    request<{ google: boolean; googleClientId: string; country: string | null }>('/api/config'),
 
   signUp: (input: {
     name: string

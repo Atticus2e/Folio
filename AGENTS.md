@@ -202,3 +202,17 @@
   rounded to 1 is a different amount, not a display choice.
 - The Settings select shows `CODE — Name (symbol)`, so a code like AED is
   recognisable without knowing it.
+
+## Starting currency (2026-12)
+- `GET /api/config` returns `country` from `request.cf.country` (Cloudflare).
+  Nothing else uses it; it exists only to suggest a first currency.
+- `src/lib/currencyGuess.ts` maps country → currency (`COUNTRY_CURRENCY`) and
+  falls back to the browser locale via `navigator.language`.
+- `Root` in `src/main.tsx` adopts a guess once, only when
+  `!settings.currencyChosen` and the currency is still the default. Picking a
+  currency in Settings sets `currencyChosen: true`, and the guess never runs
+  again — a restored backup keeps the distinction.
+- No permission prompt is used, by design: geolocation asks the reader to trust
+  the app before it has shown them anything, and a wrong guess costs one tap.
+- A VPN or corporate gateway can give the wrong country; that is why this is a
+  suggestion and not a setting.

@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { Onboarding, type GoogleProfile, type OnboardingResult } from '@/components/Onboarding'
 import { registerOfflineShell } from '@/lib/offline'
+import { currencyForCountry, currencyForLocale } from '@/lib/currencyGuess'
+import { CURRENCIES } from '@/lib/format'
 import { InstallHint } from '@/components/InstallHint'
 import {
   DEFAULT_SETTINGS,
@@ -40,6 +42,51 @@ function Root() {
 
   // paint the saved theme before the first complete frame
   useState(() => applySettingsToDocument(settings))
+
+  /**
+   * Suggest a starting currency from where the visitor is, once, and only for a
+   * reader who has never chosen one. The server knows the country from
+   * Cloudflare; the browser's own locale is the fallback for local development
+   * and for a network whose country is missing.
+   *
+   * Deliberately not a permission prompt: nothing is asked of the reader, and a
+   * wrong guess is fixed by picking from the list, which sets `currencyChosen`.
+   */
+  useEffect(() => {
+    if (settings.currencyChosen) return
+    // A saved book already has a currency the reader has been living with.
+    if (settings.currency !== DEFAULT_SETTINGS.currency) return
+    let cancelled = false
+
+    const adopt = (code: string | null) => {
+      if (cancelled || !code) return
+      if (!CURRENCIES.some((c) => c.code === code)) return
+      setSettings((current) =>
+        current.currencyChosen || current.currency !== DEFAULT_SETTINGS.currency
+          ? current
+          : { ...current, currency: code },
+      )
+    }
+
+    const fromLocale = currencyForLocale(
+      navigator.language || 'en-US',
+      CURRENCIES.map((c) => c.code),
+    )
+    adopt(fromLocale)
+
+    api
+      .config()
+      .then((cfg) => adopt(currencyForCountry(cfg.country)))
+      .catch(() => {
+        /* offline or blocked: the locale guess above already ran */
+      })
+
+    return () => {
+      cancelled = true
+    }
+    // Runs once; the guard inside stops it from fighting a later choice.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   /** Forget the session locally. Used on sign-out and on an expired token. */
   function leave(message: string | null = null) {

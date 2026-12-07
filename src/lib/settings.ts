@@ -123,6 +123,12 @@ export interface Settings {
   hideCents: boolean
   reduceMotion: boolean
   household: string
+  /**
+   * True once the reader has picked a currency themselves. Until then the app
+   * may suggest one from their country; after, it never overrides them. Kept on
+   * the settings so a restored backup does not lose the distinction.
+   */
+  currencyChosen?: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -157,6 +163,7 @@ export function normalizeSettings(value: unknown, fallback: Settings = DEFAULT_S
     next.theme = LEGACY_THEMES[String(next.theme)] ?? fallback.theme
   }
   if (typeof next.currency !== 'string') next.currency = fallback.currency
+  next.currencyChosen = next.currencyChosen === true
   next.hideCents = next.hideCents === true
   next.reduceMotion = next.reduceMotion === true
   next.household =
