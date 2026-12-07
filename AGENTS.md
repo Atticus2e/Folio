@@ -71,8 +71,9 @@
   why the Worker needs no rewrite to move. Keep its commands true.
 - `scripts/export-data.mjs` (`bun run data:export`) dumps the whole D1 database to
   `backups/*.sql`. `backups/` is git-ignored and holds personal data.
-- `wrangler.jsonc` has no `database_id` on purpose: Publish provisions D1, and a
-  personal `wrangler d1 create` fills the id in later.
+- `wrangler.jsonc` now pins `database_id` (bb83236e-…) for `folio-db`. A fresh
+  clone pointing at another account must change it; `wrangler d1 create folio-db`
+  prints the replacement.
 
 ## Testing in a browser (2026-12)
 - Playwright's browsers are NOT installed, but a headless Chromium is at

@@ -13,6 +13,9 @@
     {
       "binding": "DB",
       "database_name": "folio-db",
+      // Pins which database a deploy talks to. Without it Cloudflare resolves
+      // folio-db by name, which works until a second database shares the name.
+      "database_id": "bb83236e-bf9c-4dbb-8e58-ebaf7f017549",
       "migrations_dir": "worker/migrations"
     }
   ],
