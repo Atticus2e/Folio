@@ -175,6 +175,19 @@ VITE_API_URL=https://folio.<your-name>.workers.dev bun run build:mobile
 Without that, the native app has no server to talk to and stays on its cached
 copy.
 
+## Backups inside the app
+
+Folio checkpoints each book automatically: one after the first meaningful save,
+then at most one every six hours, with the newest twelve kept. They are listed in
+**Settings → Your data → Backups**, where one can be put back. Replacing a book
+first saves a copy of what is there now, so a restore can be undone.
+
+These undo mistakes — a bad import, a cleared book, a sync that replaced one
+device's copy. They live in the same D1 database, so they do **not** survive the
+database itself being lost. For that, keep an occasional `node
+scripts/export-data.mjs` dump somewhere else, or add an R2 bucket and a scheduled
+Worker (a separate step).
+
 ## Getting your data out
 
 Export a book from **Settings → Your data → Export everything** (one JSON file,

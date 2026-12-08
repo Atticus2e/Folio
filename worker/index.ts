@@ -14,6 +14,7 @@
 
 import { ensureSchema } from './schema'
 import { forgotPassword, resetPassword } from './passwordReset'
+import { forgetBackups, listBackups, maybeSnapshot, restoreBackup } from './backups'
 
 export interface Env {
   DB: D1Database
@@ -395,6 +396,12 @@ export default {
         case 'POST /api/auth/reset':
           return await resetPassword(request, env)
 
+        case 'GET /api/backups':
+          return await getBackups(request, env)
+
+        case 'POST /api/backups/restore':
+          return await restoreBook(request, env)
+
         case 'DELETE /api/account':
           return await deleteAccount(request, env)
 
@@ -572,6 +579,31 @@ async function getBook(request: Request, env: Env) {
   })
 }
 
+async function getBackups(request: Request, env: Env) {
+  const account = await sessionAccount(request, env)
+  if (!account) return fail('Sign in to continue.', 401)
+  return json({ backups: await listBackups(env, account.id) })
+}
+
+/** Puts a checkpoint back. The current book is snapshotted first, so this is undoable. */
+async function restoreBook(request: Request, env: Env) {
+  const account = await sessionAccount(request, env)
+  if (!account) return fail('Sign in to continue.', 401)
+
+  const body = await readJson<{ id?: string }>(request)
+  const id = typeof body?.id === 'string' ? body.id : ''
+  if (!id) return fail('Choose a backup to restore.')
+
+  const restored = await restoreBackup(env, account.id, id)
+  if (!restored) return fail('That backup is no longer there.', 404)
+
+  return json({
+    book: restored.book,
+    revision: restored.revision,
+    message: 'Restored. The book that was replaced is in the list, so this can be undone.',
+  })
+}
+
 async function putBook(request: Request, env: Env) {
   const account = await sessionAccount(request, env)
   if (!account) return fail('Sign in to continue.', 401)
@@ -601,6 +633,7 @@ async function putBook(request: Request, env: Env) {
     )
       .bind(account.id, document, now)
       .run()
+    await maybeSnapshot(env, account.id, document, 1)
     return json({ revision: 1, updatedAt: now })
   }
 
@@ -639,6 +672,7 @@ async function putBook(request: Request, env: Env) {
       409,
     )
   }
+  await maybeSnapshot(env, account.id, document, revision)
   return json({ revision, updatedAt: now })
 }
 
@@ -735,6 +769,7 @@ async function deleteAccount(request: Request, env: Env) {
   await env.DB.prepare('DELETE FROM books WHERE account_id = ?').bind(account.id).run()
   await env.DB.prepare('DELETE FROM sessions WHERE account_id = ?').bind(account.id).run()
   await env.DB.prepare('DELETE FROM resets WHERE account_id = ?').bind(account.id).run()
+  await forgetBackups(env, account.id)
   await env.DB.prepare('DELETE FROM accounts WHERE id = ?').bind(account.id).run()
 
   return json({ ok: true })

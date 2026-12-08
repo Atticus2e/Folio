@@ -207,6 +207,7 @@ function App({
             onCurrency={(currency) => onChange({ currency, currencyChosen: true })}
             onSyncNow={store.flush}
             onImportEntries={store.addEntries}
+            onBackupRestored={() => window.location.reload()}
             onDeleteAccount={onDeleteAccount}
             onResetBook={store.resetToEmpty}
             onLoadSample={store.loadSample}

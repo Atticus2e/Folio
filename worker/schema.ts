@@ -38,6 +38,17 @@ const SCHEMA: string[] = [
     expires_at  TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS sessions_account ON sessions (account_id)`,
+  // Checkpoints of each book. Separate from `books` so reading an old copy never
+  // touches the live one.
+  `CREATE TABLE IF NOT EXISTS backups (
+    id          TEXT PRIMARY KEY,
+    account_id  TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
+    document    TEXT NOT NULL,
+    revision    INTEGER NOT NULL,
+    created_at  TEXT NOT NULL,
+    reason      TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS backups_account ON backups (account_id, created_at)`,
   `CREATE TABLE IF NOT EXISTS resets (
     code_hash   TEXT PRIMARY KEY,
     account_id  TEXT NOT NULL REFERENCES accounts (id) ON DELETE CASCADE,
@@ -63,10 +74,13 @@ export function ensureSchema(db: D1Database): Promise<void> {
   if (!ready) {
     ready = (async () => {
       try {
-        const existing = await db
-          .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'accounts'`)
-          .first<{ name: string }>()
-        if (!existing) await migrate(db)
+        // Run every statement, not just on a brand-new database. Every statement
+        // is `IF NOT EXISTS`, so this is a cheap no-op once the schema is in
+        // place — and it means a table added to SCHEMA later (backups, for one)
+        // appears on a database that already existed. Checking only for
+        // `accounts` silently skipped that, which is how the backups endpoints
+        // came to answer 500 on an established database.
+        await migrate(db)
       } catch (error) {
         // Do not cache a failure: the next request should try again.
         ready = null

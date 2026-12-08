@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Building2, Check, Cloud, Download, Home, LogOut, Moon, Sun, Table2, Upload, Landmark } from 'lucide-react'
+import { AlertTriangle, Building2, Check, Cloud, Download, Home, History, LogOut, Moon, Sun, Table2, Upload, Landmark } from 'lucide-react'
 import { Field, Input, SectionHead, Select } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -11,7 +11,7 @@ import { downloadBackup, parseBackup } from '@/lib/backup'
 import { looksLikeSampleBook } from '@/lib/finance'
 import { downloadCsv } from '@/lib/csv'
 import { ImportDialog } from '@/components/ImportDialog'
-import { api, ApiError } from '@/lib/api'
+import { api, ApiError, type ServerBackup } from '@/lib/api'
 import type { Book, Entry } from '@/lib/types'
 import {
   BUSINESS_MODELS,
@@ -39,6 +39,7 @@ export function SettingsView({
   onSyncNow,
   onDeleteAccount,
   onImportEntries,
+  onBackupRestored,
 }: {
   book: Book
   account: Account
@@ -58,6 +59,8 @@ export function SettingsView({
   onDeleteAccount: (password?: string) => Promise<void>
   /** Adds many lines at once, from a statement. */
   onImportEntries: (entries: Array<Omit<Entry, 'id'>>) => void
+  /** Called after a checkpoint is put back, so the app can read the new book. */
+  onBackupRestored: () => void
 }) {
   const [confirmReset, setConfirmReset] = useState<'book' | 'sample' | 'all' | null>(null)
   // A hint only: an account created before samples became opt-in still holds
@@ -68,7 +71,57 @@ export function SettingsView({
   const [importOpen, setImportOpen] = useState(false)
   const [household, setHousehold] = useState(settings.household)
   const [pendingCurrency, setPendingCurrency] = useState<string | null>(null)
+  // Checkpoints live on the server, so they are fetched when the list is opened
+  // rather than on every visit to Settings.
+  const [backupsOpen, setBackupsOpen] = useState(false)
+  const [backups, setBackups] = useState<ServerBackup[] | null>(null)
+  const [backupsBusy, setBackupsBusy] = useState(false)
+  const [backupNote, setBackupNote] = useState<{ ok: boolean; text: string } | null>(null)
+  const [confirmRestore, setConfirmRestore] = useState<string | null>(null)
   const sample = summaryFor(book, todayISO().slice(0, 7))
+
+  async function loadBackups() {
+    setBackupsBusy(true)
+    setBackupNote(null)
+    try {
+      const result = await api.backups(token)
+      setBackups(result.backups)
+    } catch (err) {
+      setBackupNote({
+        ok: false,
+        text: err instanceof ApiError ? err.message : 'Could not read the backups.',
+      })
+    } finally {
+      setBackupsBusy(false)
+    }
+  }
+
+  async function restoreFromBackup(id: string) {
+    setBackupsBusy(true)
+    setBackupNote(null)
+    try {
+      const result = await api.restoreBackup(token, id)
+      setConfirmRestore(null)
+      setBackupNote({ ok: true, text: `${result.message} Loading it now…` })
+      // The server replaced the book and moved its revision on; the simplest
+      // honest way to pick that up is to read it back from the start.
+      onBackupRestored()
+    } catch (err) {
+      setBackupNote({
+        ok: false,
+        text: err instanceof ApiError ? err.message : 'That restore did not go through.',
+      })
+      setBackupsBusy(false)
+    }
+  }
+
+  const backupDate = (iso: string) =>
+    new Date(iso).toLocaleString(undefined, {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
 
   const sampleText = (code: string) => {
     try {
@@ -350,6 +403,24 @@ export function SettingsView({
               }
             />
             <Row
+              title="Backups"
+              body="Automatic checkpoints kept on the server. One is taken the first time the book changes, then every few hours."
+              action={
+                <Button
+                  variant="outline"
+                  className="shrink-0 gap-1.5"
+                  onClick={() => {
+                    setBackupsOpen((open) => !open)
+                    setConfirmRestore(null)
+                    if (!backups) void loadBackups()
+                  }}
+                >
+                  <History className="size-3.5" />
+                  {backupsOpen ? 'Hide' : 'View'}
+                </Button>
+              }
+            />
+            <Row
               title="Start the book over"
               body="Removes every line, budget, rule and goal. The account stays."
               action={
@@ -395,6 +466,87 @@ export function SettingsView({
               }
             />
           </div>
+          {backupsOpen && (
+            <div className="mt-2 rounded-[3px] border border-hair bg-card">
+              <div className="flex items-baseline justify-between border-b border-hair px-3 py-2">
+                <p className="text-[10.5px] tracking-[0.08em] text-faint uppercase">Checkpoints</p>
+                <button
+                  type="button"
+                  onClick={() => void loadBackups()}
+                  disabled={backupsBusy}
+                  className="focusable text-[11px] text-faint underline decoration-hair underline-offset-4 hover:text-ink disabled:opacity-50"
+                >
+                  {backupsBusy ? 'Reading…' : 'Refresh'}
+                </button>
+              </div>
+
+              {backups && backups.length === 0 && (
+                <p className="px-3 py-3 text-[11.5px] leading-snug text-ink-soft">
+                  Nothing yet. A checkpoint is saved the first time this book changes, then a few
+                  times a day after that.
+                </p>
+              )}
+
+              {backups?.map((backup) => (
+                <div
+                  key={backup.id}
+                  className="flex items-center gap-2 border-b border-hair/60 px-3 py-2 last:border-0"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="num text-[12.5px] text-ink">{backupDate(backup.createdAt)}</p>
+                    <p className="text-[10.5px] text-faint">
+                      {backup.reason === 'before-restore' ? 'Just before a restore' : 'Automatic'} ·{' '}
+                      {Math.max(1, Math.round(backup.bytes / 1024))} KB
+                    </p>
+                  </div>
+                  {confirmRestore === backup.id ? (
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void restoreFromBackup(backup.id)}
+                        disabled={backupsBusy}
+                        className="focusable rounded-[2px] bg-pine px-1.5 py-1 text-[10.5px] text-primary-foreground disabled:opacity-60"
+                      >
+                        Replace
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRestore(null)}
+                        className="focusable rounded-[2px] border border-hair px-1.5 py-1 text-[10.5px] text-faint hover:text-ink"
+                      >
+                        No
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmRestore(backup.id)
+                        setBackupNote(null)
+                      }}
+                      className="focusable shrink-0 rounded-[2px] border border-hair px-2 py-1 text-[10.5px] text-ink hover:border-ink/30"
+                    >
+                      Restore
+                    </button>
+                  )}
+                </div>
+              ))}
+
+              {backupNote && (
+                <p
+                  role="status"
+                  className={`px-3 py-2 text-[11px] leading-snug ${backupNote.ok ? 'text-pine' : 'text-brick'}`}
+                >
+                  {backupNote.text}
+                </p>
+              )}
+
+              <p className="px-3 pb-2.5 pt-1 text-[10.5px] leading-snug text-faint">
+                Replacing puts the book back as it was at that point. A copy of the current book is
+                taken first, so this can be undone the same way.
+              </p>
+            </div>
+          )}
           {restoreNote ? (
             <p
               role="status"

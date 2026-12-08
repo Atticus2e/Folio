@@ -244,3 +244,24 @@
   changed, so a refresh cannot replay a used link.
 - Errors are JSON `{ error }` like the rest of the API; the client wrapper reads
   that field and a text body would lose the reason.
+
+## Automatic backups (2026-12)
+- `worker/backups.ts`: a checkpoint of the whole book is written after a save,
+  at most one every 6 hours (`SNAPSHOT_EVERY_HOURS`), newest 12 kept (`KEEP`).
+- Empty books are skipped. Every account saves an empty book once at signup;
+  keeping it would make the only checkpoint a blank page and restoring would
+  look like data loss. A `before-restore` safety copy is exempt and may be empty.
+- `POST /api/backups/restore` copies the old document into `books`, keeps the
+  revision climbing, and snapshots the outgoing book first — so a restore is
+  itself undoable, and a stale device still gets a 409 instead of overwriting.
+- Checkpoints live in D1 (same database). They undo mistakes, not the loss of the
+  database; `scripts/export-data.mjs` is still the off-site copy.
+- Settings → Your data → Backups lists them and restores, then reloads the page
+  so the app reads the replaced book and its new revision from the server.
+
+## Schema creation must stay idempotent (2026-12)
+- `ensureSchema` used to run the CREATE statements only when the `accounts` table
+  was missing, so a table added later (backups) was never created on an existing
+  database and those endpoints answered 500. It now runs every statement on the
+  first request per isolate; all are `IF NOT EXISTS`, so this is a cheap no-op
+  and new tables appear on old databases.

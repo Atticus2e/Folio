@@ -183,9 +183,29 @@ export const api = {
       body: { currentPassword, newPassword },
     }),
 
+  /** Automatic checkpoints of this book, newest first. */
+  backups: (token: string) => request<{ backups: ServerBackup[] }>('/api/backups', { token }),
+
+  /** Puts one checkpoint back. The server snapshots the current book first. */
+  restoreBackup: (token: string, id: string) =>
+    request<{ book: Book; revision: number; message: string }>('/api/backups/restore', {
+      method: 'POST',
+      token,
+      body: { id },
+    }),
+
   /** Deletes the account and every book on the server. Cannot be undone. */
   deleteAccount: (token: string, password?: string) =>
     request<{ ok: true }>('/api/account', { method: 'DELETE', token, body: { password } }),
+}
+
+/** One checkpoint, as listed in Settings. The document itself stays on the server. */
+export interface ServerBackup {
+  id: string
+  revision: number
+  createdAt: string
+  reason: string
+  bytes: number
 }
 
 /** A conflict body from PUT /api/book: the server's copy wins until you choose. */
